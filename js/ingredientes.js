@@ -459,6 +459,19 @@ $('formPacote').addEventListener('submit', async event => {
     // Se houver ID, atualiza a embalagem existente
     if (pacoteId) {
 
+        // Recupera os dados anteriores da embalagem
+        const pacoteAnterior = ingredienteSelecionado.unidades_estoque
+            .find(p => p.id === pacoteId);
+
+        if (!pacoteAnterior) {
+            mostrarMensagem('Embalagem não encontrada.', 'erro');
+            return;
+        }
+
+        const quantidadeAnterior = Number(pacoteAnterior.quantidade);
+        const quantidadeNova = Number(pacote.quantidade);
+
+        // Atualiza a embalagem
         const { error } = await supabase
             .from('unidades_estoque')
             .update(pacote)
@@ -470,8 +483,57 @@ $('formPacote').addEventListener('submit', async event => {
             return;
         }
 
-        mostrarMensagem('Embalagem atualizada com sucesso!');
+        // Prepara os registros do histórico
+        const movimentacoes = [];
 
+        // Verifica alteração de quantidade
+        if (quantidadeNova !== quantidadeAnterior) {
+
+            const diferenca = Math.abs(
+                quantidadeNova - quantidadeAnterior
+            );
+
+            movimentacoes.push({
+                usuario_id: usuarioData.user.id,
+                ingrediente_id: ingredienteSelecionado.id,
+                unidade_estoque_id: pacoteId,
+                tipo: 'ajuste',
+                quantidade: diferenca,
+                observacoes: quantidadeNova > quantidadeAnterior
+                    ? 'Ajuste de estoque: acréscimo de quantidade'
+                    : 'Ajuste de estoque: redução de quantidade'
+            });
+        }
+
+        // Verifica se a embalagem foi aberta
+        if (
+            pacoteAnterior.situacao === 'fechado' &&
+            pacote.situacao === 'aberto'
+        ) {
+            movimentacoes.push({
+                usuario_id: usuarioData.user.id,
+                ingrediente_id: ingredienteSelecionado.id,
+                unidade_estoque_id: pacoteId,
+                tipo: 'abertura',
+                quantidade: 0,
+                observacoes: 'Embalagem aberta'
+            });
+        }
+
+        // Registra as movimentações, se houver
+        const erroMovimentacao = await registrarMovimentacoes(
+            movimentacoes
+        );
+
+        if (erroMovimentacao) {
+            mostrarMensagem(
+                'Embalagem atualizada, mas houve erro ao registrar o histórico: ' +
+                erroMovimentacao.message,
+                'erro'
+            );
+        } else {
+            mostrarMensagem('Embalagem atualizada com sucesso!');
+        }
     } else {
 
         // Sem ID, cadastra uma nova embalagem
