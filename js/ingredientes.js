@@ -27,6 +27,26 @@ function mostrarMensagem(texto, tipo = 'sucesso') {
     $('mensagemIngrediente').className = 'mensagem ' + tipo;
 }
 
+async function registrarMovimentacoes(movimentacoes) {
+    if (!movimentacoes.length) {
+        return null;
+    }
+
+    const { error } = await supabase
+        .from('movimentacoes')
+        .insert(movimentacoes);
+
+    if (error) {
+        console.error(
+            'Erro ao registrar movimentação:',
+            error
+        );
+        return error;
+    }
+
+    return null;
+}
+
 export async function carregarIngredientes() {
     const { data, error } = await supabase
         .from('ingredientes')
@@ -335,9 +355,11 @@ $('formIngrediente').addEventListener('submit', async event => {
                 : null
     };
 
-    const { error: pacoteErro } = await supabase
+    const { data: pacoteCadastrado, error: pacoteErro } = await supabase
         .from('unidades_estoque')
-        .insert(pacote);
+        .insert(pacote)
+        .select('id')
+        .single();
 
     if (pacoteErro) {
 
@@ -356,6 +378,22 @@ $('formIngrediente').addEventListener('submit', async event => {
 
         await carregarIngredientes();
         return;
+    }
+    const erroMovimentacao = await registrarMovimentacoes([{
+        usuario_id: usuarioId,
+        ingrediente_id: ingredienteId,
+        unidade_estoque_id: pacoteCadastrado.id,
+        tipo: 'entrada',
+        quantidade: pacote.quantidade,
+        observacoes: 'Cadastro de nova embalagem'
+    }]);
+
+    if (erroMovimentacao) {
+        mostrarMensagem(
+            'Embalagem cadastrada, mas houve erro ao registrar o histórico: ' +
+            erroMovimentacao.message,
+            'erro'
+        );
     }
 
     $('formIngrediente').reset();
@@ -440,16 +478,35 @@ $('formPacote').addEventListener('submit', async event => {
         pacote.usuario_id = usuarioData.user.id;
         pacote.ingrediente_id = ingredienteSelecionado.id;
 
-        const { error } = await supabase
+        const { data: pacoteCadastrado, error } = await supabase
             .from('unidades_estoque')
-            .insert(pacote);
+            .insert(pacote)
+            .select('id')
+            .single();
 
         if (error) {
             mostrarMensagem(error.message, 'erro');
             return;
         }
 
-        mostrarMensagem('Pacote adicionado com sucesso!');
+        const erroMovimentacao = await registrarMovimentacoes([{
+            usuario_id: usuarioData.user.id,
+            ingrediente_id: ingredienteSelecionado.id,
+            unidade_estoque_id: pacoteCadastrado.id,
+            tipo: 'entrada',
+            quantidade: pacote.quantidade,
+            observacoes: 'Cadastro de nova embalagem'
+        }]);
+
+        if (erroMovimentacao) {
+            mostrarMensagem(
+                'Pacote cadastrado, mas houve erro no histórico: ' +
+                erroMovimentacao.message,
+                'erro'
+            );
+        } else {
+            mostrarMensagem('Pacote adicionado com sucesso!');
+        }
     }
 
     $('formPacote').reset();
