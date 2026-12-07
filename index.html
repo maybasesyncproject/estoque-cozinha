@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#263A35" />
+    <title>Estoque Cozinha</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/componentes.css" />
+  </head>
+  <body>
+    <section id="telaLogin" class="login-container">
+      <div class="login-card">
+        <h1>Estoque Cozinha</h1>
+        <p>Controle de ingredientes e produção</p>
+
+        <form id="formLogin">
+          <input type="email" id="emailLogin" placeholder="E-mail" required />
+          <input type="password" id="senhaLogin" placeholder="Senha" required />
+          <button type="submit">Entrar</button>
+        </form>
+
+        <button id="btnCriarConta" class="btn-secundario">
+          Criar minha conta
+        </button>
+
+        <p id="mensagemLogin" class="mensagem"></p>
+      </div>
+    </section>
+
+    <div id="aplicacao" class="layout" hidden>
+      <aside class="sidebar">
+        <div class="logo">
+          <h2>Estoque Cozinha</h2>
+          <small>Controle de estoque</small>
+        </div>
+
+        <nav>
+          <button class="menu-item ativo" data-tela="dashboard">
+            Dashboard
+          </button>
+          <button class="menu-item" data-tela="ingredientes">
+            Ingredientes
+          </button>
+          <button class="menu-item" data-tela="embalagens">Embalagens</button>
+          <button class="menu-item" data-tela="utensilios">Utensílios</button>
+          <button class="menu-item" data-tela="receitas">Receitas</button>
+          <button class="menu-item" data-tela="producao">Produção</button>
+          <button class="menu-item" data-tela="movimentacoes">
+            Movimentações
+          </button>
+          <button class="menu-item" data-tela="relatorios">Relatórios</button>
+        </nav>
+
+        <button id="btnSair" class="btn-sair">Sair</button>
+      </aside>
+
+      <main class="conteudo">
+        <header class="topbar">
+          <div>
+            <h2 id="tituloPagina">Dashboard</h2>
+            <p>Gerenciamento da cozinha</p>
+          </div>
+        </header>
+
+        <section id="tela-dashboard" class="tela">
+          <div class="cards-resumo">
+            <article class="card">
+              <span>Ingredientes cadastrados</span>
+              <strong id="totalIngredientes">0</strong>
+            </article>
+            <article class="card">
+              <span>Unidades de estoque</span>
+              <strong id="totalUnidades">0</strong>
+            </article>
+            <article class="card">
+              <span>Embalagens</span>
+              <strong>0</strong>
+            </article>
+            <article class="card">
+              <span>Utensílios</span>
+              <strong>0</strong>
+            </article>
+          </div>
+          <div class="card">
+            <h3>Bem-vindo ao seu estoque</h3>
+            <p>Comece cadastrando seus ingredientes.</p>
+          </div>
+        </section>
+
+        <section id="tela-ingredientes" class="tela" hidden>
+          <div class="cabecalho-secao">
+            <div>
+              <h3>Ingredientes</h3>
+              <p>Cadastro e controle de matéria-prima.</p>
+            </div>
+            <button id="btnNovoIngrediente">+ Novo ingrediente</button>
+          </div>
+
+          <div id="formIngredienteContainer" class="card" hidden>
+            <h3>Cadastrar ingrediente e primeiro pacote</h3>
+
+            <form id="formIngrediente">
+              <div class="form-grid">
+                <label>
+                  Nome do ingrediente *
+                  <input
+                    id="nomeIngrediente"
+                    required
+                    placeholder="Ex.: Chocolate meio amargo"
+                  />
+                </label>
+
+                <label>
+                  Categoria
+                  <input
+                    id="categoriaIngrediente"
+                    placeholder="Ex.: Chocolates"
+                  />
+                </label>
+
+                <label>
+                  Unidade de controle *
+                  <select id="unidadeBase" required>
+                    <option value="g">Gramas (g)</option>
+                    <option value="ml">Mililitros (ml)</option>
+                    <option value="un">Unidades (un)</option>
+                  </select>
+                </label>
+
+                <label>
+                  Marca
+                  <input id="marcaIngrediente" placeholder="Marca do produto" />
+                </label>
+
+                <label>
+                  Quantidade disponível *
+                  <input
+                    id="quantidadeIngrediente"
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    required
+                    placeholder="Ex.: 500"
+                  />
+                </label>
+
+                <label>
+                  Situação
+                  <select id="situacaoIngrediente">
+                    <option value="fechado">Fechado</option>
+                    <option value="aberto">Aberto</option>
+                  </select>
+                </label>
+
+                <label>
+                  Tipo de armazenamento
+                  <select id="armazenamentoIngrediente">
+                    <option value="embalagem original">
+                      Embalagem original
+                    </option>
+                    <option value="pote">Pote</option>
+                    <option value="saquinho">Saquinho</option>
+                    <option value="pote hermético">Pote hermético</option>
+                    <option value="outro">Outro</option>
+                  </select>
+                </label>
+
+                <label>
+                  Localização
+                  <input
+                    id="localizacaoIngrediente"
+                    placeholder="Ex.: Armário 2, prateleira 1"
+                  />
+                </label>
+
+                <label>
+                  Validade
+                  <input id="validadeIngrediente" type="date" />
+                </label>
+
+                <label>
+                  Data de abertura
+                  <input id="aberturaIngrediente" type="date" />
+                </label>
+              </div>
+
+              <div class="acoes-form">
+                <button type="submit">Salvar ingrediente</button>
+                <button
+                  type="button"
+                  id="cancelarIngrediente"
+                  class="btn-secundario"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="barra-pesquisa">
+              <input
+                type="search"
+                id="pesquisaIngrediente"
+                placeholder="Pesquisar ingrediente ou marca..."
+              />
+            </div>
+
+            <div class="tabela-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ingrediente</th>
+                    <th>Estoque total</th>
+                    <th>Pacotes/potes</th>
+                    <th>Localização</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="listaIngredientes">
+                  <tr>
+                    <td colspan="5">Carregando...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="detalhesIngrediente" class="card" hidden>
+            <h3 id="tituloDetalhes"></h3>
+
+            <div class="cabecalho-secao">
+              <p>Pacotes e potes cadastrados</p>
+              <button id="btnAdicionarPacote">+ Adicionar pacote</button>
+            </div>
+
+            <div id="formPacoteContainer" hidden>
+              <form id="formPacote">
+                <input type="hidden" id="ingredientePacoteId" />
+                <input type="hidden" id="pacoteId" />
+
+                <div class="form-grid">
+                  <label>
+                    Marca
+                    <input id="marcaPacote" />
+                  </label>
+
+                  <label>
+                    Quantidade *
+                    <input
+                      id="quantidadePacote"
+                      type="number"
+                      min="0.001"
+                      step="0.001"
+                      required
+                    />
+                  </label>
+
+                  <label>
+                    Situação
+                    <select id="situacaoPacote">
+                      <option value="fechado">Fechado</option>
+                      <option value="aberto">Aberto</option>
+                    </select>
+                  </label>
+
+                  <label>
+                    Data de abertura
+                    <input id="aberturaPacote" type="date" />
+                  </label>
+
+                  <label>
+                    Armazenamento
+                    <select id="armazenamentoPacote">
+                      <option value="embalagem original">
+                        Embalagem original
+                      </option>
+                      <option value="pote">Pote</option>
+                      <option value="saquinho">Saquinho</option>
+                      <option value="pote hermético">Pote hermético</option>
+                      <option value="outro">Outro</option>
+                    </select>
+                  </label>
+
+                  <label>
+                    Localização
+                    <input id="localizacaoPacote" />
+                  </label>
+
+                  <label>
+                    Validade
+                    <input id="validadePacote" type="date" />
+                  </label>
+                </div>
+
+                <div class="acoes-form">
+                  <button type="submit" id="btnSalvarPacote">
+                    Salvar pacote
+                  </button>
+                  <button
+                    type="button"
+                    id="cancelarPacote"
+                    class="btn-secundario"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="tabela-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Marca</th>
+                    <th>Quantidade</th>
+                    <th>Situação</th>
+                    <th>Armazenamento</th>
+                    <th>Localização</th>
+                    <th>Abertura</th>
+                    <th>Validade</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="listaPacotes"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <p id="mensagemIngrediente" class="mensagem"></p>
+        </section>
+
+        <section id="tela-embalagens" class="tela" hidden>
+          <div class="card">
+            <h3>Embalagens</h3>
+            <p>Próximo módulo de desenvolvimento.</p>
+          </div>
+        </section>
+
+        <section id="tela-utensilios" class="tela" hidden>
+          <div class="card">
+            <h3>Utensílios</h3>
+            <p>Próximo módulo de desenvolvimento.</p>
+          </div>
+        </section>
+
+        <section id="tela-receitas" class="tela" hidden>
+          <div class="card">
+            <h3>Receitas</h3>
+            <p>Próximo módulo de desenvolvimento.</p>
+          </div>
+        </section>
+
+        <section id="tela-producao" class="tela" hidden>
+          <div class="card">
+            <h3>Produção</h3>
+            <p>Próximo módulo de desenvolvimento.</p>
+          </div>
+        </section>
+
+        <section id="tela-movimentacoes" class="tela" hidden>
+          <div class="card">
+            <h3>Movimentações</h3>
+            <p>Próximo módulo de desenvolvimento.</p>
+          </div>
+        </section>
+
+        <section id="tela-relatorios" class="tela" hidden>
+          <div class="card">
+            <h3>Relatórios</h3>
+            <p>Próximo módulo de desenvolvimento.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>

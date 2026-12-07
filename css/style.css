@@ -1,0 +1,307 @@
+
+:root {
+    --verde: #263A35;
+    --verde-claro: #E8F0EB;
+    --fundo: #F5F6F4;
+    --texto: #303A35;
+    --borda: #E2E7E3;
+    --branco: #FFFFFF;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: var(--fundo);
+    color: var(--texto);
+}
+
+button, input, select {
+    font: inherit;
+}
+
+button {
+    border: 0;
+    border-radius: 7px;
+    padding: 11px 16px;
+    background: var(--verde);
+    color: white;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.88;
+}
+
+input, select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid var(--borda);
+    border-radius: 7px;
+    background: white;
+    margin-top: 7px;
+}
+
+input:focus, select:focus {
+    outline: 2px solid #9AB7A4;
+    border-color: var(--verde);
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* LOGIN */
+
+.login-container {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 390px;
+    background: white;
+    border-radius: 14px;
+    padding: 32px;
+    box-shadow: 0 5px 25px #0000000c;
+}
+
+.login-card h1 {
+    color: var(--verde);
+    margin-bottom: 5px;
+}
+
+.login-card form {
+    display: grid;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+/* ESTRUTURA */
+
+.layout {
+    min-height: 100vh;
+    display: flex;
+}
+
+.sidebar {
+    width: 245px;
+    background: var(--verde);
+    color: white;
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.logo {
+    padding: 5px 10px 25px;
+}
+
+.logo h2 {
+    font-size: 19px;
+    margin: 0 0 6px;
+}
+
+.logo small {
+    color: #C4D1CA;
+}
+
+.sidebar nav {
+    display: grid;
+    gap: 7px;
+}
+
+.menu-item {
+    background: transparent;
+    text-align: left;
+    color: #E0E8E3;
+}
+
+.menu-item.ativo,
+.menu-item:hover {
+    background: #FFFFFF20;
+    color: white;
+}
+
+.btn-sair {
+    margin-top: auto;
+    background: #FFFFFF18;
+}
+
+.conteudo {
+    flex: 1;
+    min-width: 0;
+    padding: 30px;
+}
+
+.topbar {
+    margin-bottom: 28px;
+}
+
+.topbar h2 {
+    margin: 0 0 5px;
+}
+
+.topbar p,
+.cabecalho-secao p {
+    color: #7A857F;
+    margin: 0;
+}
+
+.tela {
+    display: grid;
+    gap: 20px;
+}
+
+.cards-resumo {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.card {
+    background: white;
+    border: 1px solid var(--borda);
+    border-radius: 11px;
+    padding: 22px;
+}
+
+.card h3 {
+    margin-top: 0;
+}
+
+.cards-resumo .card {
+    display: grid;
+    gap: 12px;
+}
+
+.cards-resumo strong {
+    font-size: 28px;
+    color: var(--verde);
+}
+
+.cards-resumo span {
+    color: #77817B;
+    font-size: 13px;
+}
+
+.cabecalho-secao {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.cabecalho-secao h3 {
+    margin: 0 0 6px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+    margin: 20px 0;
+}
+
+.form-grid label {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.acoes-form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn-secundario {
+    background: #E9EDE9;
+    color: var(--verde);
+}
+
+.barra-pesquisa {
+    margin-bottom: 18px;
+    max-width: 450px;
+}
+
+.tabela-container {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+th, td {
+    padding: 13px;
+    text-align: left;
+    border-bottom: 1px solid var(--borda);
+    font-size: 13px;
+}
+
+th {
+    background: #F7F9F7;
+    color: #66736B;
+}
+
+.mensagem {
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+    .cards-resumo {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 650px) {
+    .layout {
+        display: block;
+    }
+
+    .sidebar {
+        width: 100%;
+        padding: 12px;
+    }
+
+    .sidebar nav {
+        display: flex;
+        overflow-x: auto;
+    }
+
+    .menu-item {
+        white-space: nowrap;
+    }
+
+    .btn-sair {
+        margin-top: 10px;
+    }
+
+    .conteudo {
+        padding: 16px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cards-resumo {
+        gap: 9px;
+    }
+
+    .card {
+        padding: 15px;
+    }
+}
