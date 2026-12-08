@@ -1,76 +1,99 @@
-
 import { supabase } from './supabase.js';
-import { configurarAutenticacao } from './auth.js';
-import { carregarIngredientes } from './ingredientes.js';
 
-configurarAutenticacao();
-
-const telaLogin = document.getElementById('telaLogin');
-const aplicacao = document.getElementById('aplicacao');
-const tituloPagina = document.getElementById('tituloPagina');
-
-const nomesTelas = {
-    dashboard: 'Dashboard',
-    ingredientes: 'Ingredientes',
-    embalagens: 'Embalagens',
-    utensilios: 'Utensílios',
-    receitas: 'Receitas',
-    producao: 'Produção',
-    movimentacoes: 'Movimentações',
-    relatorios: 'Relatórios'
-};
-
-function mostrarTela(nome) {
-    document.querySelectorAll('.tela').forEach(tela => {
-        tela.hidden = true;
-    });
-
-    const telaSelecionada = document.getElementById('tela-' + nome);
-
-    if (!telaSelecionada) return;
-
-    telaSelecionada.hidden = false;
-    tituloPagina.textContent = nomesTelas[nome] || nome;
-
-    document.querySelectorAll('.menu-item').forEach(botao => {
-        botao.classList.toggle(
-            'ativo',
-            botao.dataset.tela === nome
-        );
-    });
-
-    if (nome === 'ingredientes') {
-        carregarIngredientes();
-    }
+const $ = id => document.getElementById(id);
+const state = { user:null, ingredientes:[], embalagens:[], utensilios:[], receitas:[], movimentos:[], consumoPreview:null };
+const brl = n => (Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num = n => Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:3});
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => new Date().toISOString().slice(0,10);
+function msg(text, error=false){$('notice').textContent=text;$('notice').hidden=!text;$('notice').style.background=error?'#fff0ee':'#eaf1ed';$('notice').style.color=error?'#a33':'#263a35';}
+function fail(where,e){console.error(where,e);msg(`${where}: ${e.message||e}`,true);}
+function table(headers, rows){if(!rows.length)return '<div class="empty">Nenhum registro cadastrado.</div>';return `<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`}
+function page(name){document.querySelectorAll('.page').forEach(x=>x.hidden=true);$('page-'+name).hidden=false;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));$('page-title').textContent=({dashboard:'Visão geral',ingredientes:'Ingredientes',embalagens:'Embalagens',utensilios:'Utensílios',receitas:'Receitas e custos',producao:'Produção',movimentacoes:'Movimentações',relatorios:'Relatórios'})[name];loadAll().then(()=>renderAll()).catch(e=>fail('Erro ao carregar dados',e));}
+async function query(tableName,select='*',order='created_at'){const {data,error}=await supabase.from(tableName).select(select).order(order,{ascending:false});if(error)throw error;return data||[]}
+async function loadAll(){
+  const [ings,emb,ute,recs,movs]=await Promise.all([
+    query('ingredientes','*,unidades_estoque(*)','nome'),
+    query('embalagens'),query('utensilios'),
+    query('receitas','*,receita_ingredientes(*,ingredientes(nome,unidade_base))','nome'),
+    query('movimentacoes','*,ingredientes(nome),unidades_estoque(marca)','created_at')
+  ]);
+  state.ingredientes=ings;state.embalagens=emb;state.utensilios=ute;state.receitas=recs;state.movimentos=movs;
 }
-
-document.querySelectorAll('.menu-item').forEach(botao => {
-    botao.addEventListener('click', () => {
-        mostrarTela(botao.dataset.tela);
-    });
-});
-
-async function atualizarAplicacao(session) {
-    if (session) {
-        telaLogin.hidden = true;
-        aplicacao.hidden = false;
-        mostrarTela('dashboard');
-        await carregarIngredientes();
-    } else {
-        aplicacao.hidden = true;
-        telaLogin.hidden = false;
-    }
+function activeUnits(i){return (i.unidades_estoque||[]).filter(u=>u.ativo!==false)}
+function total(i){return activeUnits(i).reduce((s,u)=>s+Number(u.quantidade||0),0)}
+function renderIngredients(){
+ const q=($('busca-ingrediente').value||'').toLowerCase();
+ const rows=state.ingredientes.filter(i=>i.nome.toLowerCase().includes(q)).map(i=>`<tr class="ingredient-row"><td><strong>${esc(i.nome)}</strong><br><small>${esc(i.categoria||'')}</small></td><td>${num(total(i))} ${esc(i.unidade_base)}</td><td>${activeUnits(i).length}</td><td>${activeUnits(i).filter(u=>u.situacao==='aberto').length} abertas · ${activeUnits(i).filter(u=>u.situacao==='fechado').length} fechadas</td><td class="actions"><button data-detail="${i.id}">Detalhes</button><button data-addunit="${i.id}">+ Embalagem</button><button data-editing="${i.id}">Editar</button></td></tr>`);
+ $('lista-ingredientes').innerHTML=table(['Ingrediente','Quantidade total','Embalagens','Situação','Ações'],rows);
+ $('lista-ingredientes').querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(b.dataset.detail));
+ $('lista-ingredientes').querySelectorAll('[data-addunit]').forEach(b=>b.onclick=()=>openUnit(b.dataset.addunit));
+ $('lista-ingredientes').querySelectorAll('[data-editing]').forEach(b=>b.onclick=()=>editIngredient(b.dataset.editing));
 }
-
-const { data: sessaoInicial, error } =
-    await supabase.auth.getSession();
-
-if (error) {
-    console.error('Erro ao verificar sessão:', error);
+function detail(id){
+ const i=state.ingredientes.find(x=>x.id===id);if(!i)return;
+ const units=activeUnits(i);
+ $('detalhe-ingrediente').hidden=false;
+ $('detalhe-ingrediente').innerHTML=`<div class="panel-head"><div><h2>${esc(i.nome)}</h2><p>Total: <b>${num(total(i))} ${esc(i.unidade_base)}</b> · ${units.length} embalagem(ns)</p></div><button class="primary" id="detail-add">+ Adicionar embalagem</button></div>${table(['Marca','Quantidade','Situação','Armazenamento','Localização','Validade','Ações'],units.map(u=>`<tr><td>${esc(u.marca||'—')}</td><td>${num(u.quantidade)} ${esc(i.unidade_base)}</td><td><span class="pill ${u.situacao==='aberto'?'open':'closed'}">${esc(u.situacao)}</span></td><td>${esc(u.tipo_armazenamento||'—')}</td><td>${esc(u.localizacao||'—')}</td><td>${esc(u.validade||'—')}</td><td class="actions"><button data-unit-edit="${u.id}">Editar saldo</button></td></tr>`))}`;
+ $('detail-add').onclick=()=>openUnit(id);
+ $('detalhe-ingrediente').querySelectorAll('[data-unit-edit]').forEach(b=>b.onclick=()=>editUnit(b.dataset.unitEdit,id));
+ $('detalhe-ingrediente').scrollIntoView({behavior:'smooth',block:'start'});
 }
-
-await atualizarAplicacao(sessaoInicial.session);
-
-supabase.auth.onAuthStateChange((evento, session) => {
-    atualizarAplicacao(session);
-});
+function show(id){$(id).hidden=false;$(id).scrollIntoView({behavior:'smooth',block:'center'})}
+function hide(id){$(id).hidden=true}
+function editIngredient(id){const i=state.ingredientes.find(x=>x.id===id);$('ingrediente-id').value=i.id;$('ing-nome').value=i.nome;$('ing-categoria').value=i.categoria||'';$('ing-unidade').value=i.unidade_base;$('ing-obs').value=i.observacoes||'';$('titulo-form-ingrediente').textContent='Editar ingrediente';show('form-ingrediente-panel')}
+function openUnit(id){const i=state.ingredientes.find(x=>x.id===id);$('pacote-ingrediente-id').value=id;$('pacote-contexto').textContent=`Ingrediente: ${i.nome} (${i.unidade_base})`;$('form-pacote').reset();$('pacote-ingrediente-id').value=id;show('form-pacote-panel')}
+async function editUnit(unitId,ingredientId){const u=state.ingredientes.flatMap(i=>i.unidades_estoque||[]).find(x=>x.id===unitId);if(!u)return;const i=state.ingredientes.find(x=>x.id===ingredientId);const v=prompt(`Saldo atual em ${i.unidade_base}:`,u.quantidade);if(v===null||!Number.isFinite(Number(v))||Number(v)<0)return;const {error}=await supabase.from('unidades_estoque').update({quantidade:Number(v)}).eq('id',unitId);if(error)return fail('Não foi possível alterar o saldo',error);await recordMovement({ingrediente_id:ingredientId,unidade_estoque_id:unitId,tipo:'ajuste',quantidade:Math.max(Number(v),0.001),observacoes:'Ajuste manual de saldo'});await loadAll();renderAll();detail(ingredientId)}
+async function saveIngredient(e){e.preventDefault();const id=$('ingrediente-id').value;const nome=$('ing-nome').value.trim();const payload={usuario_id:state.user.id,nome,categoria:$('ing-categoria').value||null,unidade_base:$('ing-unidade').value,observacoes:$('ing-obs').value||null};
+ const duplicate=state.ingredientes.find(i=>i.nome.trim().toLowerCase()===nome.toLowerCase()&&i.id!==id);
+ if(duplicate){msg(`Já existe "${duplicate.nome}". Use o botão "+ Embalagem" nesse cadastro para adicionar outro pacote.`,true);return}
+ let result=id?await supabase.from('ingredientes').update(payload).eq('id',id).select().single():await supabase.from('ingredientes').insert(payload).select().single();
+ if(result.error)return fail('Erro ao salvar ingrediente',result.error);
+ $('form-ingrediente').reset();$('ingrediente-id').value='';hide('form-ingrediente-panel');await loadAll();renderAll();msg('Ingrediente salvo.');
+}
+async function saveUnit(e){e.preventDefault();const id=$('pacote-ingrediente-id').value;const payload={usuario_id:state.user.id,ingrediente_id:id,marca:$('pac-marca').value||null,quantidade:Number($('pac-quantidade').value),situacao:$('pac-situacao').value,tipo_armazenamento:$('pac-tipo').value||null,localizacao:$('pac-local').value||null,validade:$('pac-validade').value||null,data_abertura:$('pac-abertura').value||null,observacoes:$('pac-obs').value||null};
+ const {data,error}=await supabase.from('unidades_estoque').insert(payload).select().single();if(error)return fail('Erro ao cadastrar embalagem',error);
+ $('form-pacote').reset();hide('form-pacote-panel');await loadAll();renderAll();detail(id);msg('Embalagem vinculada ao ingrediente existente.');
+}
+function renderPackaging(){ $('lista-embalagens').innerHTML=table(['Nome','Categoria','Quantidade','Dimensões','Localização'],state.embalagens.map(x=>`<tr><td>${esc(x.nome)}</td><td>${esc(x.categoria||'—')}</td><td>${num(x.quantidade)} ${esc(x.unidade||'un')}</td><td>${[x.comprimento,x.largura,x.altura].filter(v=>v!=null).join(' × ')||'—'} ${esc(x.unidade_dimensao||'')}</td><td>${esc(x.localizacao||'—')}</td></tr>`));}
+function renderUtensils(){ $('lista-utensilios').innerHTML=table(['Nome','Categoria','Tema','Material','Quantidade','Localização'],state.utensilios.map(x=>`<tr><td>${esc(x.nome)}</td><td>${esc(x.categoria||'—')}</td><td>${esc(x.tema||'—')}</td><td>${esc(x.material||'—')}</td><td>${num(x.quantidade)}</td><td>${esc(x.localizacao||'—')}</td></tr>`));}
+function recipeLines(){const div=$('rec-ingredientes');const line=document.createElement('div');line.className='recipe-line';line.innerHTML=`<select required><option value="">Ingrediente</option>${state.ingredientes.map(i=>`<option value="${i.id}">${esc(i.nome)} (${esc(i.unidade_base)})</option>`).join('')}</select><input type="number" min="0.001" step="any" placeholder="Quantidade" required><button type="button">×</button>`;line.querySelector('button').onclick=()=>line.remove();div.append(line)}
+function renderRecipes(){ $('lista-receitas').innerHTML=table(['Receita','Categoria','Rendimento','Ingredientes','Custo estimado'],state.receitas.map(r=>`<tr><td><strong>${esc(r.nome)}</strong></td><td>${esc(r.categoria||'—')}</td><td>${num(r.rendimento_quantidade)} ${esc(r.rendimento_unidade||'')}</td><td>${(r.receita_ingredientes||[]).length}</td><td>${brl(recipeCost(r))}</td></tr>`));$('prod-receita').innerHTML='<option value="">Selecione</option>'+state.receitas.map(r=>`<option value="${r.id}">${esc(r.nome)}</option>`).join('')}
+function unitPrice(ingredient){const units=activeUnits(ingredient);let sumQty=0,sumCost=0;for(const u of units){const price=Number(u.custo_total||u.preco_pago||0);if(price>0&&Number(u.quantidade)>0){sumQty+=Number(u.quantidade);sumCost+=price}}return sumQty?sumCost/sumQty:0}
+function recipeCost(r){return (r.receita_ingredientes||[]).reduce((s,x)=>{const i=state.ingredientes.find(z=>z.id===x.ingrediente_id);return s+(i?unitPrice(i)*Number(x.quantidade):0)},0)}
+async function saveRecipe(e){e.preventDefault();const payload={usuario_id:state.user.id,nome:$('rec-nome').value.trim(),categoria:$('rec-cat').value||null,peso_total_g:Number($('rec-peso').value)||null,rendimento_quantidade:Number($('rec-rend').value)||null,rendimento_unidade:$('rec-rend-un').value||'un',modo_preparo:$('rec-modo').value||null};const {data,error}=await supabase.from('receitas').insert(payload).select().single();if(error)return fail('Erro ao salvar receita',error);const lines=[...$('rec-ingredientes').children].map(el=>({usuario_id:state.user.id,receita_id:data.id,ingrediente_id:el.querySelector('select').value,quantidade:Number(el.querySelector('input').value)}));if(lines.length){const r=await supabase.from('receita_ingredientes').insert(lines);if(r.error){await supabase.from('receitas').delete().eq('id',data.id);return fail('Erro ao salvar ingredientes da receita',r.error)}}$('form-receita').reset();$('rec-ingredientes').innerHTML='';hide('form-receita-panel');await loadAll();renderAll();msg('Receita cadastrada.')}
+function previewProduction(){const r=state.receitas.find(x=>x.id===$('prod-receita').value);const factor=Number($('prod-qtd').value);if(!r||!(factor>0)){msg('Selecione a receita e informe a quantidade.',true);return false}const lines=(r.receita_ingredientes||[]).map(x=>{const i=state.ingredientes.find(z=>z.id===x.ingrediente_id);const need=Number(x.quantidade)*factor;return {i,need,available:i?total(i):0}});$('prod-previa').innerHTML=table(['Ingrediente','Necessário','Disponível','Situação'],lines.map(x=>`<tr><td>${esc(x.i?.nome||'Ingrediente removido')}</td><td>${num(x.need)} ${esc(x.i?.unidade_base||'')}</td><td>${num(x.available)} ${esc(x.i?.unidade_base||'')}</td><td>${x.available>=x.need?'<span class="pill closed">Suficiente</span>':'<span class="pill open">Insuficiente</span>'}</td></tr>`));state.consumoPreview={recipe:r,lines,factor};$('confirmar-producao').disabled=lines.some(x=>x.available<x.need);return true}
+async function saveProduction(e){e.preventDefault();if(!state.consumoPreview&&!previewProduction())return;const p=state.consumoPreview;if(p.lines.some(x=>x.available<x.need))return msg('Estoque insuficiente para confirmar.',true);
+ const {data:prod,error}=await supabase.from('producoes').insert({usuario_id:state.user.id,receita_id:p.recipe.id,quantidade_receitas:p.factor,quantidade_produzida:Number($('prod-rend').value)||null,unidade_produzida:$('prod-un').value||'un',observacoes:$('prod-obs').value||null,status:'confirmada'}).select().single();if(error)return fail('Erro ao registrar produção',error);
+ for(const line of p.lines){let remaining=line.need;for(const u of activeUnits(line.i).sort((a,b)=>(a.situacao==='aberto'?-1:1))){if(remaining<=0)break;const take=Math.min(remaining,Number(u.quantidade));if(!take)continue;const upd=await supabase.from('unidades_estoque').update({quantidade:Number(u.quantidade)-take}).eq('id',u.id);if(upd.error)return fail('Produção registrada, mas houve falha na baixa de estoque',upd.error);const c=await supabase.from('producao_consumos').insert({usuario_id:state.user.id,producao_id:prod.id,ingrediente_id:line.i.id,unidade_estoque_id:u.id,quantidade:take});if(c.error)return fail('Falha ao registrar consumo',c.error);await recordMovement({ingrediente_id:line.i.id,unidade_estoque_id:u.id,producao_id:prod.id,tipo:'producao',quantidade:take,observacoes:`Consumo da produção ${p.recipe.nome}`});remaining-=take}}
+ $('form-producao').reset();$('prod-previa').innerHTML='';$('confirmar-producao').disabled=true;state.consumoPreview=null;await loadAll();renderAll();msg('Produção confirmada e estoque atualizado.');
+}
+async function recordMovement(data){const {error}=await supabase.from('movimentacoes').insert({...data,usuario_id:state.user.id});if(error)console.warn('Movimentação não registrada:',error.message)}
+async function saveMovement(e){e.preventDefault();const unit=state.ingredientes.flatMap(i=>(i.unidades_estoque||[]).map(u=>({...u,ingredient:i}))).find(u=>u.id===$('mov-unidade').value);if(!unit)return;const qty=Number($('mov-qtd').value),type=$('mov-tipo').value;let newQty=Number(unit.quantidade);if(type==='entrada')newQty+=qty;else if(type==='perda')newQty-=qty;else newQty=qty;if(newQty<0)return msg('A quantidade não pode deixar o estoque negativo.',true);const {error}=await supabase.from('unidades_estoque').update({quantidade:newQty}).eq('id',unit.id);if(error)return fail('Erro ao atualizar estoque',error);const {error:me}=await supabase.from('movimentacoes').insert({usuario_id:state.user.id,ingrediente_id:unit.ingredient.id,unidade_estoque_id:unit.id,tipo,quantidade:qty,observacoes:$('mov-obs').value||null});if(me)return fail('Saldo atualizado, mas não foi possível registrar o histórico',me);hide('form-mov-panel');$('form-mov').reset();await loadAll();renderAll();msg('Movimentação registrada.')}
+function renderMovements(){ $('lista-movimentacoes').innerHTML=movementTable(state.movimentos);const opts=state.ingredientes.flatMap(i=>(i.unidades_estoque||[]).filter(u=>u.ativo!==false).map(u=>`<option value="${u.id}">${esc(i.nome)} · ${esc(u.marca||'sem marca')} · ${num(u.quantidade)} ${esc(i.unidade_base)}</option>`)).join('');$('mov-unidade').innerHTML=opts}
+function movementTable(movs){return table(['Data','Ingrediente','Tipo','Quantidade','Observação'],movs.map(m=>`<tr><td>${new Date(m.created_at).toLocaleString('pt-BR')}</td><td>${esc(m.ingredientes?.nome||'—')}</td><td>${esc(m.tipo)}</td><td>${num(m.quantidade)}</td><td>${esc(m.observacoes||'—')}</td></tr>`))}
+function renderDashboard(){const all=state.ingredientes.flatMap(i=>activeUnits(i).map(u=>({i,u})));$('kpi-ingredientes').textContent=state.ingredientes.length;$('kpi-unidades').textContent=all.length;$('kpi-zerados').textContent=state.ingredientes.filter(i=>total(i)===0).length;$('kpi-validade').textContent=all.filter(x=>x.u.validade&&x.u.validade<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)).length;
+ $('dashboard-stock').innerHTML=table(['Ingrediente','Quantidade total','Embalagens'],state.ingredientes.map(i=>`<tr><td>${esc(i.nome)}</td><td>${num(total(i))} ${esc(i.unidade_base)}</td><td>${activeUnits(i).length}</td></tr>`));
+ const alerts=[];for(const i of state.ingredientes){if(total(i)===0)alerts.push(`${i.nome}: estoque zerado`);for(const u of activeUnits(i)){if(u.validade&&u.validade<today())alerts.push(`${i.nome}: embalagem vencida (${u.validade})`);else if(u.validade&&u.validade<=new Date(Date.now()+30*86400000).toISOString().slice(0,10))alerts.push(`${i.nome}: vencimento próximo (${u.validade})`)}}
+ $('dashboard-alerts').innerHTML=alerts.length?`<ul>${alerts.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:'<div class="empty">Nenhum alerta de validade ou estoque zerado.</div>'}
+function renderReports(){const value=state.ingredientes.reduce((s,i)=>s+activeUnits(i).reduce((t,u)=>t+Number(u.custo_total||u.preco_pago||0),0),0);$('rel-valor').textContent=brl(value);$('rel-receitas').textContent=state.receitas.length;$('rel-movs').textContent=state.movimentos.length;$('rel-estoque').innerHTML=$('dashboard-stock').innerHTML;$('rel-movs-lista').innerHTML=movementTable(state.movimentos.slice(0,30))}
+function renderAll(){renderIngredients();renderPackaging();renderUtensils();renderRecipes();renderMovements();renderDashboard();renderReports()}
+$('form-login').addEventListener('submit',async e=>{e.preventDefault();$('login-msg').textContent='';const {error}=await supabase.auth.signInWithPassword({email:$('email').value,password:$('senha').value});if(error){$('login-msg').textContent=error.message;$('login-msg').className='message error'}});
+$('criar-conta').onclick=async()=>{const email=$('email').value,password=$('senha').value;if(!email||password.length<6){$('login-msg').textContent='Informe e-mail e senha com pelo menos 6 caracteres.';return}const {error}=await supabase.auth.signUp({email,password});$('login-msg').textContent=error?error.message:'Conta criada. Se a confirmação por e-mail estiver ativa, confirme o cadastro antes de entrar.'};
+$('sair').onclick=()=>supabase.auth.signOut();
+$('nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)page(b.dataset.page)});
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>page(b.dataset.go));
+document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>hide(b.dataset.cancel));
+$('novo-ingrediente').onclick=()=>{$('form-ingrediente').reset();$('ingrediente-id').value='';$('titulo-form-ingrediente').textContent='Novo ingrediente';show('form-ingrediente-panel')};
+$('form-ingrediente').onsubmit=saveIngredient;$('form-pacote').onsubmit=saveUnit;$('busca-ingrediente').oninput=renderIngredients;
+$('nova-embalagem').onclick=()=>show('form-embalagem-panel');
+$('form-embalagem').onsubmit=async e=>{e.preventDefault();const p={usuario_id:state.user.id,nome:$('emb-nome').value,categoria:$('emb-cat').value||null,quantidade:Number($('emb-qtd').value),unidade:$('emb-un').value||'un',comprimento:Number($('emb-comp').value)||null,largura:Number($('emb-larg').value)||null,altura:Number($('emb-alt').value)||null,unidade_dimensao:$('emb-dim').value||'cm',localizacao:$('emb-local').value||null,observacoes:$('emb-obs').value||null};const {error}=await supabase.from('embalagens').insert(p);if(error)return fail('Erro ao salvar embalagem',error);hide('form-embalagem-panel');e.target.reset();await loadAll();renderAll();msg('Embalagem cadastrada.')};
+$('novo-utensilio').onclick=()=>show('form-utensilio-panel');
+$('form-utensilio').onsubmit=async e=>{e.preventDefault();const p={usuario_id:state.user.id,nome:$('ute-nome').value,categoria:$('ute-cat').value||null,tema:$('ute-tema').value||null,material:$('ute-material').value,quantidade:Number($('ute-qtd').value)||0,comprimento:Number($('ute-comp').value)||null,largura:Number($('ute-larg').value)||null,altura:Number($('ute-alt').value)||null,numero_cavidades:Number($('ute-cav').value)||null,capacidade:Number($('ute-cap').value)||null,unidade_capacidade:$('ute-cap-un').value||null,localizacao:$('ute-local').value||null,observacoes:$('ute-obs').value||null};const {error}=await supabase.from('utensilios').insert(p);if(error)return fail('Erro ao salvar utensílio',error);hide('form-utensilio-panel');e.target.reset();await loadAll();renderAll();msg('Utensílio cadastrado.')};
+$('nova-receita').onclick=()=>{show('form-receita-panel');$('rec-ingredientes').innerHTML='';recipeLines()};
+$('add-rec-ing').onclick=recipeLines;$('form-receita').onsubmit=saveRecipe;
+$('calcular-producao').onclick=previewProduction;$('form-producao').onsubmit=saveProduction;
+$('nova-movimentacao').onclick=()=>show('form-mov-panel');$('form-mov').onsubmit=saveMovement;
+function currentSession(session){state.user=session?.user||null;$('login').hidden=!!session;$('app').hidden=!session;if(session){$('user-email').textContent=session.user.email;loadAll().then(renderAll).catch(e=>fail('Erro ao carregar dados',e));}}
+supabase.auth.onAuthStateChange((_event,session)=>currentSession(session));
+const {data:{session}}=await supabase.auth.getSession();currentSession(session);
