@@ -45,7 +45,7 @@ function renderizarMovimentacoes() {
 
                 <div class="campo">
                     <label id="labelQuantidadeMovimentacao">
-                        Quantidade
+                        Quantidade recebida
                     </label>
 
                     <input
@@ -85,11 +85,22 @@ function renderizarMovimentacoes() {
                     <select id="filtroTipoMovimentacao">
                         <option value="">Todos</option>
                         <option value="entrada">Entrada</option>
+                        <option value="abertura">Abertura</option>
                         <option value="producao">Produção</option>
                         <option value="ajuste">Ajuste</option>
                         <option value="perda">Perda</option>
                     </select>
                 </div>
+            </div>
+
+            <div class="acoes" style="margin-bottom:20px;">
+                <button
+                    type="button"
+                    id="btnLimparMovimentacoes"
+                    class="btn btn-secundario"
+                >
+                    Limpar todas as movimentações
+                </button>
             </div>
 
             <div id="listaMovimentacoes">
@@ -109,6 +120,9 @@ function renderizarMovimentacoes() {
 
     document.getElementById("filtroTipoMovimentacao")
         .addEventListener("change", carregarHistorico);
+
+    document.getElementById("btnLimparMovimentacoes")
+        .addEventListener("click", limparMovimentacoes);
 
     atualizarCampoQuantidade();
 }
@@ -142,14 +156,30 @@ async function carregarDados() {
     ]);
 
     if (resultadoIngredientes.error) {
-        console.error("Erro ao carregar ingredientes:", resultadoIngredientes.error);
-        mostrarMensagem("Não foi possível carregar os ingredientes.", "erro");
+        console.error(
+            "Erro ao carregar ingredientes:",
+            resultadoIngredientes.error
+        );
+
+        mostrarMensagem(
+            "Não foi possível carregar os ingredientes.",
+            "erro"
+        );
+
         return;
     }
 
     if (resultadoUnidades.error) {
-        console.error("Erro ao carregar unidades de estoque:", resultadoUnidades.error);
-        mostrarMensagem("Não foi possível carregar os pacotes e potes.", "erro");
+        console.error(
+            "Erro ao carregar unidades de estoque:",
+            resultadoUnidades.error
+        );
+
+        mostrarMensagem(
+            "Não foi possível carregar os pacotes e potes.",
+            "erro"
+        );
+
         return;
     }
 
@@ -157,6 +187,7 @@ async function carregarDados() {
     unidadesDisponiveis = resultadoUnidades.data || [];
 
     atualizarSelecaoIngredientes();
+
     await carregarHistorico();
 }
 
@@ -231,6 +262,7 @@ async function registrarMovimentacao(evento) {
     }
 
     const tipo = document.getElementById("tipoMovimentacao").value;
+
     const ingredienteId =
         document.getElementById("ingredienteMovimentacao").value;
 
@@ -245,7 +277,10 @@ async function registrarMovimentacao(evento) {
         document.getElementById("observacoesMovimentacao").value.trim();
 
     if (!ingredienteId || !unidadeId) {
-        mostrarMensagem("Selecione o ingrediente e o pacote ou pote.", "erro");
+        mostrarMensagem(
+            "Selecione o ingrediente e o pacote ou pote.",
+            "erro"
+        );
         return;
     }
 
@@ -254,7 +289,9 @@ async function registrarMovimentacao(evento) {
         return;
     }
 
-    const unidade = unidadesDisponiveis.find(item => item.id === unidadeId);
+    const unidade = unidadesDisponiveis.find(item =>
+        item.id === unidadeId
+    );
 
     if (!unidade || unidade.ingrediente_id !== ingredienteId) {
         mostrarMensagem("Pacote ou pote inválido.", "erro");
@@ -267,13 +304,18 @@ async function registrarMovimentacao(evento) {
 
     if (tipo === "entrada") {
         novaQuantidade = quantidadeAtual + quantidade;
+
     } else if (tipo === "perda") {
         if (quantidade > quantidadeAtual) {
-            mostrarMensagem("A quantidade perdida é maior que o estoque disponível.", "erro");
+            mostrarMensagem(
+                "A quantidade perdida é maior que o estoque disponível.",
+                "erro"
+            );
             return;
         }
 
         novaQuantidade = quantidadeAtual - quantidade;
+
     } else {
         novaQuantidade = quantidade;
     }
@@ -294,49 +336,26 @@ async function registrarMovimentacao(evento) {
     botao.textContent = "Registrando...";
 
     try {
-        const { data: unidadeAtualizada, error: erroAtualizacao } =
-            await supabaseClient
-                .from("unidades_estoque")
-                .update({
-                    quantidade: novaQuantidade
-                })
-                .eq("id", unidadeId)
-                .eq("usuario_id", usuario.id)
-                .select("id")
-                .maybeSingle();
+        const { error } = await supabaseClient.rpc(
+            "registrar_movimentacao_estoque",
+            {
+                p_unidade_id: unidadeId,
+                p_tipo: tipo,
+                p_quantidade: quantidade,
+                p_observacoes: observacoes || null
+            }
+        );
 
-        if (erroAtualizacao) throw erroAtualizacao;
-
-        if (!unidadeAtualizada) {
-            throw new Error("Não foi possível atualizar o pacote ou pote.");
-        }
-
-        const { error: erroHistorico } = await supabaseClient
-            .from("movimentacoes")
-            .insert({
-                usuario_id: usuario.id,
-                ingrediente_id: ingredienteId,
-                unidade_estoque_id: unidadeId,
-                tipo,
-                quantidade,
-                observacoes: observacoes || null
-            });
-
-        if (erroHistorico) {
-            console.error("Erro ao registrar histórico:", erroHistorico);
-
-            mostrarMensagem(
-                "A quantidade foi atualizada, mas o histórico não foi registrado. É necessário conferir o banco de dados.",
-                "erro"
-            );
-
-            await carregarDados();
-            return;
-        }
+        if (error) throw error;
 
         document.getElementById("formMovimentacao").reset();
 
-        mostrarMensagem("Movimentação registrada com sucesso.", "sucesso");
+        atualizarCampoQuantidade();
+
+        mostrarMensagem(
+            "Movimentação registrada e estoque atualizado com sucesso.",
+            "sucesso"
+        );
 
         await carregarDados();
 
@@ -354,12 +373,84 @@ async function registrarMovimentacao(evento) {
     }
 }
 
+async function limparMovimentacoes() {
+    const usuario = window.usuarioAtual;
+
+    if (!usuario) {
+        mostrarMensagem("Usuário não autenticado.", "erro");
+        return;
+    }
+
+    const botao = document.getElementById("btnLimparMovimentacoes");
+
+    try {
+        botao.disabled = true;
+        botao.textContent = "Verificando movimentações...";
+
+        const { count, error: erroContagem } = await supabaseClient
+            .from("movimentacoes")
+            .select("id", { count: "exact", head: true })
+            .eq("usuario_id", usuario.id);
+
+        if (erroContagem) throw erroContagem;
+
+        if (!count) {
+            mostrarMensagem(
+                "Não existem movimentações para limpar.",
+                "erro"
+            );
+            return;
+        }
+
+        const confirmar = window.confirm(
+            `ATENÇÃO!\n\n` +
+            `Foram encontradas ${count} movimentações.\n\n` +
+            `Todas serão apagadas permanentemente.\n\n` +
+            `Esta operação NÃO altera as quantidades atuais dos ingredientes no estoque.\n\n` +
+            `Deseja continuar?`
+        );
+
+        if (!confirmar) return;
+
+        botao.textContent = "Limpando movimentações...";
+
+        const { error: erroExclusao } = await supabaseClient
+            .from("movimentacoes")
+            .delete()
+            .eq("usuario_id", usuario.id);
+
+        if (erroExclusao) throw erroExclusao;
+
+        mostrarMensagem(
+            `${count} movimentações foram apagadas. O estoque atual foi mantido.`,
+            "sucesso"
+        );
+
+        await carregarHistorico();
+
+    } catch (erro) {
+        console.error("Erro ao limpar movimentações:", erro);
+
+        mostrarMensagem(
+            erro.message || "Não foi possível limpar as movimentações.",
+            "erro"
+        );
+
+    } finally {
+        if (botao) {
+            botao.disabled = false;
+            botao.textContent = "Limpar todas as movimentações";
+        }
+    }
+}
+
 async function carregarHistorico() {
     const container = document.getElementById("listaMovimentacoes");
 
     if (!container || !window.usuarioAtual) return;
 
-    const filtro = document.getElementById("filtroTipoMovimentacao")?.value;
+    const filtro =
+        document.getElementById("filtroTipoMovimentacao")?.value;
 
     let consulta = supabaseClient
         .from("movimentacoes")
@@ -411,6 +502,7 @@ async function carregarHistorico() {
 
     const nomesTipos = {
         entrada: "Entrada",
+        abertura: "Abertura",
         producao: "Produção",
         ajuste: "Ajuste",
         perda: "Perda"
