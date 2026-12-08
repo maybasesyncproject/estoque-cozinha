@@ -1,114 +1,191 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#263a35">
-  <title>Estoque da Cozinha</title>
-  <link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Estoque Cozinha</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
+
 <body>
-  <section id="login" class="login-wrap">
-    <form id="form-login" class="login-card">
-      <div class="brand-mark">EC</div>
-      <h1>Estoque da Cozinha</h1>
-      <p>Entre para acessar seu controle de estoque.</p>
-      <label>E-mail<input id="email" type="email" required autocomplete="username"></label>
-      <label>Senha<input id="senha" type="password" required autocomplete="current-password"></label>
-      <button class="primary" type="submit">Entrar</button>
-      <button id="criar-conta" class="link-button" type="button">Criar minha conta</button>
-      <p id="login-msg" class="message"></p>
-    </form>
-  </section>
 
-  <div id="app" class="app-shell" hidden>
-    <aside class="sidebar">
-      <div class="brand"><span class="brand-mark small">EC</span><div><b>Estoque</b><small>da cozinha</small></div></div>
-      <nav id="nav">
-        <button data-page="dashboard" class="active">▦ <span>Visão geral</span></button>
-        <button data-page="ingredientes">🥣 <span>Ingredientes</span></button>
-        <button data-page="embalagens">📦 <span>Embalagens</span></button>
-        <button data-page="utensilios">🍰 <span>Utensílios</span></button>
-        <button data-page="receitas">📖 <span>Receitas e custos</span></button>
-        <button data-page="producao">🧁 <span>Produção</span></button>
-        <button data-page="movimentacoes">⇄ <span>Movimentações</span></button>
-        <button data-page="relatorios">▤ <span>Relatórios</span></button>
-      </nav>
-      <button id="sair" class="logout">Sair da conta</button>
-    </aside>
-    <main class="main">
-      <header class="topbar"><div><span class="eyebrow">CONTROLE DE ESTOQUE</span><h1 id="page-title">Visão geral</h1></div><span id="user-email" class="user-email"></span></header>
-      <div id="notice" class="notice" hidden></div>
-      <section id="page-dashboard" class="page">
-        <div class="stats">
-          <article class="stat"><span>Ingredientes cadastrados</span><strong id="kpi-ingredientes">0</strong></article>
-          <article class="stat"><span>Embalagens de ingredientes</span><strong id="kpi-unidades">0</strong></article>
-          <article class="stat"><span>Itens com estoque zerado</span><strong id="kpi-zerados">0</strong></article>
-          <article class="stat"><span>Itens próximos do vencimento</span><strong id="kpi-validade">0</strong></article>
+    <!-- LOGIN -->
+    <div id="telaLogin">
+
+        <div class="login-container">
+
+            <h1>Estoque Cozinha</h1>
+            <p>Controle de estoque e produção</p>
+
+            <form id="formLogin">
+
+                <label>E-mail</label>
+                <input
+                    type="email"
+                    id="email"
+                    required
+                >
+
+                <label>Senha</label>
+                <input
+                    type="password"
+                    id="senha"
+                    required
+                >
+
+                <button type="submit">
+                    Entrar
+                </button>
+
+                <p id="mensagemLogin"></p>
+
+            </form>
+
         </div>
-        <div class="panel"><div class="panel-head"><div><h2>Estoque de ingredientes</h2><p>Quantidade total somada por ingrediente.</p></div><button class="primary" data-go="ingredientes">Gerenciar ingredientes</button></div><div id="dashboard-stock" class="table-wrap"></div></div>
-        <div class="panel"><h2>Alertas</h2><div id="dashboard-alerts"></div></div>
-      </section>
 
-      <section id="page-ingredientes" class="page" hidden>
-        <div class="panel"><div class="panel-head"><div><h2>Ingredientes</h2><p>Um cadastro por ingrediente; cada pacote ou pote fica registrado separadamente.</p></div><button class="primary" id="novo-ingrediente">+ Novo ingrediente</button></div>
-          <input id="busca-ingrediente" class="search" placeholder="Buscar ingrediente...">
-          <div id="lista-ingredientes" class="table-wrap"></div>
-        </div>
-        <div id="form-ingrediente-panel" class="panel" hidden><h2 id="titulo-form-ingrediente">Novo ingrediente</h2>
-          <form id="form-ingrediente" class="form-grid">
-            <input type="hidden" id="ingrediente-id">
-            <label>Nome do ingrediente *<input id="ing-nome" required placeholder="Ex.: Chocolate em pó"></label>
-            <label>Categoria<select id="ing-categoria"><option value="">Selecione</option><option>Farinhas e grãos</option><option>Açúcares</option><option>Chocolates e cacau</option><option>Laticínios</option><option>Gorduras e óleos</option><option>Fermentos e aditivos</option><option>Frutas</option><option>Outros</option></select></label>
-            <label>Unidade de controle *<select id="ing-unidade"><option value="g">Gramas (g)</option><option value="ml">Mililitros (ml)</option><option value="un">Unidades (un)</option></select></label>
-            <label>Observações<input id="ing-obs"></label>
-            <div class="form-actions"><button class="primary" type="submit">Salvar ingrediente</button><button type="button" class="secondary" data-cancel="form-ingrediente-panel">Cancelar</button></div>
-          </form>
-        </div>
-        <div id="detalhe-ingrediente" class="panel" hidden></div>
-        <div id="form-pacote-panel" class="panel" hidden><h2>Adicionar pacote ou pote</h2><p class="muted" id="pacote-contexto"></p>
-          <form id="form-pacote" class="form-grid">
-            <input type="hidden" id="pacote-ingrediente-id">
-            <label>Marca<input id="pac-marca" placeholder="Marca"></label>
-            <label>Quantidade atual *<input id="pac-quantidade" type="number" min="0" step="any" required></label>
-            <label>Situação<select id="pac-situacao"><option value="fechado">Fechado</option><option value="aberto">Aberto</option></select></label>
-            <label>Tipo de armazenamento<input id="pac-tipo" placeholder="Pacote original, pote hermético..."></label>
-            <label>Localização<input id="pac-local" placeholder="Armário, prateleira..."></label>
-            <label>Validade<input id="pac-validade" type="date"></label>
-            <label>Data de abertura<input id="pac-abertura" type="date"></label>
-            <label>Observações<input id="pac-obs"></label>
-            <div class="form-actions"><button class="primary" type="submit">Salvar embalagem</button><button type="button" class="secondary" data-cancel="form-pacote-panel">Cancelar</button></div>
-          </form>
-        </div>
-      </section>
+    </div>
 
-      <section id="page-embalagens" class="page" hidden><div class="panel"><div class="panel-head"><div><h2>Embalagens</h2><p>Controle de caixas, sacos, potes e materiais de embalagem.</p></div><button class="primary" id="nova-embalagem">+ Cadastrar embalagem</button></div><div id="lista-embalagens" class="table-wrap"></div></div>
-        <div id="form-embalagem-panel" class="panel" hidden><h2>Cadastro de embalagem</h2><form id="form-embalagem" class="form-grid">
-          <label>Nome *<input id="emb-nome" required></label><label>Categoria<input id="emb-cat"></label><label>Quantidade *<input id="emb-qtd" type="number" min="0" required></label><label>Unidade<input id="emb-un" value="un"></label>
-          <label>Comprimento<input id="emb-comp" type="number" step="any"></label><label>Largura<input id="emb-larg" type="number" step="any"></label><label>Altura<input id="emb-alt" type="number" step="any"></label><label>Unidade das dimensões<input id="emb-dim" value="cm"></label><label>Localização<input id="emb-local"></label><label>Observações<input id="emb-obs"></label>
-          <div class="form-actions"><button class="primary">Salvar</button><button type="button" class="secondary" data-cancel="form-embalagem-panel">Cancelar</button></div>
-        </form></div>
-      </section>
 
-      <section id="page-utensilios" class="page" hidden><div class="panel"><div class="panel-head"><div><h2>Utensílios e equipamentos</h2><p>Formas, cortadores, acetatos e outros itens.</p></div><button class="primary" id="novo-utensilio">+ Cadastrar item</button></div><div id="lista-utensilios" class="table-wrap"></div></div>
-        <div id="form-utensilio-panel" class="panel" hidden><h2>Cadastro de utensílio</h2><form id="form-utensilio" class="form-grid">
-          <label>Nome *<input id="ute-nome" required></label><label>Categoria<input id="ute-cat" placeholder="Forma, cortador, acetato..."></label><label>Tema<input id="ute-tema"></label><label>Material<select id="ute-material"><option value="outro">Outro</option><option>inox</option><option>plastico</option><option>silicone</option><option>aluminio</option><option>acetato</option></select></label><label>Quantidade<input id="ute-qtd" type="number" min="0" value="1"></label><label>Comprimento<input id="ute-comp" type="number" step="any"></label><label>Largura<input id="ute-larg" type="number" step="any"></label><label>Altura<input id="ute-alt" type="number" step="any"></label><label>Nº de cavidades<input id="ute-cav" type="number" min="0"></label><label>Capacidade<input id="ute-cap" type="number" step="any"></label><label>Unidade da capacidade<input id="ute-cap-un" placeholder="g, ml..."></label><label>Localização<input id="ute-local"></label><label class="wide">Observações<input id="ute-obs"></label>
-          <div class="form-actions"><button class="primary">Salvar</button><button type="button" class="secondary" data-cancel="form-utensilio-panel">Cancelar</button></div>
-        </form></div>
-      </section>
+    <!-- SISTEMA -->
+    <div id="sistema" class="oculto">
 
-      <section id="page-receitas" class="page" hidden><div class="panel"><div class="panel-head"><div><h2>Receitas e custos</h2><p>Ficha técnica, rendimento e custo calculado pelos preços dos pacotes cadastrados.</p></div><button class="primary" id="nova-receita">+ Nova receita</button></div><div id="lista-receitas" class="table-wrap"></div></div>
-        <div id="form-receita-panel" class="panel" hidden><h2>Cadastro de receita</h2><form id="form-receita" class="form-grid"><label>Nome *<input id="rec-nome" required></label><label>Categoria<input id="rec-cat"></label><label>Peso total (g)<input id="rec-peso" type="number" step="any"></label><label>Rendimento<input id="rec-rend" type="number" step="any"></label><label>Unidade do rendimento<input id="rec-rend-un" value="un"></label><label class="wide">Modo de preparo<textarea id="rec-modo" rows="3"></textarea></label><div class="wide"><h3>Ingredientes da receita</h3><div id="rec-ingredientes"></div><button type="button" id="add-rec-ing" class="secondary">+ Adicionar ingrediente</button></div><div class="form-actions"><button class="primary">Salvar receita</button><button type="button" class="secondary" data-cancel="form-receita-panel">Cancelar</button></div></form></div>
-      </section>
+        <aside class="sidebar">
 
-      <section id="page-producao" class="page" hidden><div class="panel"><h2>Registrar produção</h2><p>Informe a receita e a quantidade de vezes executada. O sistema calcula o consumo e confere o estoque antes da confirmação.</p><form id="form-producao" class="form-grid"><label>Receita *<select id="prod-receita" required><option value="">Selecione</option></select></label><label>Quantidade de receitas *<input id="prod-qtd" type="number" min="0.01" step="any" value="1" required></label><label>Quantidade produzida<input id="prod-rend" type="number" step="any"></label><label>Unidade produzida<input id="prod-un" value="un"></label><label class="wide">Observações<input id="prod-obs"></label><div class="wide" id="prod-previa"></div><div class="form-actions"><button class="primary" type="button" id="calcular-producao">Conferir consumo</button><button class="primary" type="submit" id="confirmar-producao" disabled>Confirmar produção e baixar estoque</button></div></form></div></section>
+            <div class="logo">
+                <h2>ESTOQUE</h2>
+                <span>COZINHA</span>
+            </div>
 
-      <section id="page-movimentacoes" class="page" hidden><div class="panel"><div class="panel-head"><div><h2>Movimentações</h2><p>Registre entradas, ajustes e perdas por pacote/pote.</p></div><button class="primary" id="nova-movimentacao">+ Nova movimentação</button></div><div id="lista-movimentacoes" class="table-wrap"></div></div>
-        <div id="form-mov-panel" class="panel" hidden><h2>Nova movimentação</h2><form id="form-mov" class="form-grid"><label>Embalagem / pote *<select id="mov-unidade" required></select></label><label>Tipo *<select id="mov-tipo"><option value="entrada">Entrada</option><option value="ajuste">Ajuste (define saldo)</option><option value="perda">Perda</option></select></label><label>Quantidade *<input id="mov-qtd" type="number" min="0.001" step="any" required></label><label>Observação<input id="mov-obs"></label><div class="form-actions"><button class="primary">Salvar movimentação</button><button type="button" class="secondary" data-cancel="form-mov-panel">Cancelar</button></div></form></div>
-      </section>
-      <section id="page-relatorios" class="page" hidden><div class="panel"><h2>Relatórios</h2><div class="stats"><article class="stat"><span>Valor estimado do estoque</span><strong id="rel-valor">R$ 0,00</strong></article><article class="stat"><span>Receitas cadastradas</span><strong id="rel-receitas">0</strong></article><article class="stat"><span>Movimentações registradas</span><strong id="rel-movs">0</strong></article></div><h3>Estoque consolidado</h3><div id="rel-estoque" class="table-wrap"></div><h3>Últimas movimentações</h3><div id="rel-movs-lista" class="table-wrap"></div></div></section>
-    </main>
-  </div>
-  <script type="module" src="js/app.js"></script>
+            <nav id="menuPrincipal">
+
+                <button data-aba="inicio" class="ativo">
+                    Visão geral
+                </button>
+
+                <button data-aba="ingredientes">
+                    Ingredientes
+                </button>
+
+                <button data-aba="embalagens">
+                    Embalagens
+                </button>
+
+                <button data-aba="utensilios">
+                    Utensílios
+                </button>
+
+                <button data-aba="receitas">
+                    Receitas
+                </button>
+
+                <button data-aba="producao">
+                    Produção
+                </button>
+
+                <button data-aba="movimentacoes">
+                    Movimentações
+                </button>
+
+                <button data-aba="relatorios">
+                    Relatórios
+                </button>
+
+            </nav>
+
+            <button id="btnSair" class="btn-sair">
+                Sair
+            </button>
+
+        </aside>
+
+
+        <main class="conteudo-principal">
+
+            <header class="cabecalho">
+
+                <div>
+                    <span>CONTROLE DE ESTOQUE</span>
+                    <h1 id="tituloPagina">
+                        Visão geral
+                    </h1>
+                </div>
+
+                <div id="usuarioLogado"></div>
+
+            </header>
+
+
+            <div id="mensagemSistema"></div>
+
+
+            <!-- ÁREAS DAS ABAS -->
+
+            <section id="aba-inicio" class="conteudo-aba">
+
+                <div id="dashboard"></div>
+
+            </section>
+
+
+            <section id="aba-ingredientes" class="conteudo-aba oculto">
+
+                <div id="conteudoIngredientes"></div>
+
+            </section>
+
+
+            <section id="aba-embalagens" class="conteudo-aba oculto">
+
+                <div id="conteudoEmbalagens"></div>
+
+            </section>
+
+
+            <section id="aba-utensilios" class="conteudo-aba oculto">
+
+                <div id="conteudoUtensilios"></div>
+
+            </section>
+
+
+            <section id="aba-receitas" class="conteudo-aba oculto">
+
+                <div id="conteudoReceitas"></div>
+
+            </section>
+
+
+            <section id="aba-producao" class="conteudo-aba oculto">
+
+                <div id="conteudoProducao"></div>
+
+            </section>
+
+
+            <section id="aba-movimentacoes" class="conteudo-aba oculto">
+
+                <div id="conteudoMovimentacoes"></div>
+
+            </section>
+
+
+            <section id="aba-relatorios" class="conteudo-aba oculto">
+
+                <div id="conteudoRelatorios"></div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+
+    <script type="module" src="js/app.js"></script>
+
 </body>
 </html>
