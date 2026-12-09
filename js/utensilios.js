@@ -2,6 +2,7 @@
 import supabaseClient from "./supabase.js";
 
 let utensiliosCarregados = [];
+let utensilioEditandoId = null;
 
 export async function iniciarUtensilios() {
     renderizarUtensilios();
@@ -15,7 +16,7 @@ function renderizarUtensilios() {
 
     container.innerHTML = `
         <div class="painel">
-            <h2>Cadastrar utensílio</h2>
+            <h2 id="tituloFormularioUtensilio">Cadastrar utensílio</h2>
 
             <form id="formNovoUtensilio" class="formulario">
 
@@ -116,8 +117,14 @@ function renderizarUtensilios() {
                 </div>
 
                 <div class="acoes">
-                    <button type="submit" class="btn btn-principal">
+                    <button type="submit" id="btnSalvarUtensilio"
+                        class="btn btn-principal">
                         Cadastrar utensílio
+                    </button>
+
+                    <button type="button" id="btnCancelarEdicaoUtensilio"
+                        class="btn" style="display:none;">
+                        Cancelar edição
                     </button>
                 </div>
 
@@ -140,10 +147,13 @@ function renderizarUtensilios() {
     `;
 
     document.getElementById("formNovoUtensilio")
-        .addEventListener("submit", cadastrarUtensilio);
+        .addEventListener("submit", salvarUtensilio);
 
     document.getElementById("pesquisaUtensilio")
         .addEventListener("input", renderizarTabela);
+
+    document.getElementById("btnCancelarEdicaoUtensilio")
+        .addEventListener("click", cancelarEdicao);
 }
 
 async function carregarUtensilios() {
@@ -167,7 +177,7 @@ async function carregarUtensilios() {
     renderizarTabela();
 }
 
-async function cadastrarUtensilio(evento) {
+async function salvarUtensilio(evento) {
     evento.preventDefault();
 
     const usuario = window.usuarioAtual;
@@ -190,7 +200,6 @@ async function cadastrarUtensilio(evento) {
     }
 
     const dados = {
-        usuario_id: usuario.id,
         nome,
         categoria: document.getElementById("categoriaUtensilio").value || null,
         tema: document.getElementById("temaUtensilio").value.trim() || null,
@@ -209,19 +218,142 @@ async function cadastrarUtensilio(evento) {
             document.getElementById("observacoesUtensilio").value.trim() || null
     };
 
-    const { error } = await supabaseClient
-        .from("utensilios")
-        .insert(dados);
+    let resultado;
 
-    if (error) {
-        console.error("Erro ao cadastrar utensílio:", error);
-        mostrarMensagem("Não foi possível cadastrar o utensílio.", "erro");
+    if (utensilioEditandoId) {
+        resultado = await supabaseClient
+            .from("utensilios")
+            .update({
+                ...dados,
+                updated_at: new Date().toISOString()
+            })
+            .eq("id", utensilioEditandoId)
+            .eq("usuario_id", usuario.id);
+    } else {
+        resultado = await supabaseClient
+            .from("utensilios")
+            .insert({
+                ...dados,
+                usuario_id: usuario.id
+            });
+    }
+
+    if (resultado.error) {
+        console.error("Erro ao salvar utensílio:", resultado.error);
+        mostrarMensagem("Não foi possível salvar o utensílio.", "erro");
         return;
     }
 
-    document.getElementById("formNovoUtensilio").reset();
+    const estavaEditando = Boolean(utensilioEditandoId);
 
-    mostrarMensagem("Utensílio cadastrado com sucesso.", "sucesso");
+    cancelarEdicao();
+
+    mostrarMensagem(
+        estavaEditando
+            ? "Utensílio atualizado com sucesso."
+            : "Utensílio cadastrado com sucesso.",
+        "sucesso"
+    );
+
+    await carregarUtensilios();
+}
+
+function editarUtensilio(id) {
+    const item = utensiliosCarregados.find(
+        utensilio => utensilio.id === id
+    );
+
+    if (!item) return;
+
+    utensilioEditandoId = id;
+
+    document.getElementById("nomeUtensilio").value = item.nome || "";
+    document.getElementById("categoriaUtensilio").value = item.categoria || "";
+    document.getElementById("temaUtensilio").value = item.tema || "";
+    document.getElementById("materialUtensilio").value = item.material || "";
+    document.getElementById("quantidadeUtensilio").value = item.quantidade ?? 0;
+    document.getElementById("comprimentoUtensilio").value = item.comprimento ?? "";
+    document.getElementById("larguraUtensilio").value = item.largura ?? "";
+    document.getElementById("alturaUtensilio").value = item.altura ?? "";
+    document.getElementById("cavidadesUtensilio").value = item.numero_cavidades ?? "";
+    document.getElementById("capacidadeUtensilio").value = item.capacidade ?? "";
+    document.getElementById("unidadeCapacidadeUtensilio").value =
+        item.unidade_capacidade || "";
+    document.getElementById("localizacaoUtensilio").value =
+        item.localizacao || "";
+    document.getElementById("observacoesUtensilio").value =
+        item.observacoes || "";
+
+    document.getElementById("tituloFormularioUtensilio").textContent =
+        "Editar utensílio";
+
+    document.getElementById("btnSalvarUtensilio").textContent =
+        "Salvar alterações";
+
+    document.getElementById("btnCancelarEdicaoUtensilio").style.display =
+        "inline-block";
+
+    document.getElementById("conteudoUtensilios")
+        .scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function cancelarEdicao() {
+    utensilioEditandoId = null;
+
+    const formulario = document.getElementById("formNovoUtensilio");
+
+    if (!formulario) return;
+
+    formulario.reset();
+
+    document.getElementById("tituloFormularioUtensilio").textContent =
+        "Cadastrar utensílio";
+
+    document.getElementById("btnSalvarUtensilio").textContent =
+        "Cadastrar utensílio";
+
+    document.getElementById("btnCancelarEdicaoUtensilio").style.display =
+        "none";
+}
+
+async function excluirUtensilio(id) {
+    const usuario = window.usuarioAtual;
+
+    if (!usuario) {
+        mostrarMensagem("Faça login novamente.", "erro");
+        return;
+    }
+
+    const item = utensiliosCarregados.find(
+        utensilio => utensilio.id === id
+    );
+
+    if (!item) return;
+
+    const confirmar = confirm(
+        `Deseja excluir definitivamente o utensílio "${item.nome}"?`
+    );
+
+    if (!confirmar) return;
+
+    const { error } = await supabaseClient
+        .from("utensilios")
+        .delete()
+        .eq("id", id)
+        .eq("usuario_id", usuario.id);
+
+    if (error) {
+        console.error("Erro ao excluir utensílio:", error);
+        mostrarMensagem("Não foi possível excluir o utensílio.", "erro");
+        return;
+    }
+
+    if (utensilioEditandoId === id) {
+        cancelarEdicao();
+    }
+
+    mostrarMensagem("Utensílio excluído com sucesso.", "sucesso");
+
     await carregarUtensilios();
 }
 
@@ -278,6 +410,7 @@ function renderizarTabela() {
                         <th>Cavidades</th>
                         <th>Capacidade</th>
                         <th>Localização</th>
+                        <th>Ações</th>
                     </tr>
                 </thead>
 
@@ -299,12 +432,39 @@ function renderizarTabela() {
                                 }
                             </td>
                             <td>${escaparHTML(item.localizacao || "-")}</td>
+                            <td>
+                                <div class="acoes">
+                                    <button type="button"
+                                        class="btn btn-secundario"
+                                        data-editar="${escaparHTML(item.id)}">
+                                        Editar
+                                    </button>
+
+                                    <button type="button"
+                                        class="btn btn-perigo"
+                                        data-excluir="${escaparHTML(item.id)}">
+                                        Excluir
+                                    </button>
+                                </div>
+                            </td>
                         </tr>
                     `).join("")}
                 </tbody>
             </table>
         </div>
     `;
+
+    container.querySelectorAll("[data-editar]").forEach(botao => {
+        botao.addEventListener("click", () => {
+            editarUtensilio(botao.dataset.editar);
+        });
+    });
+
+    container.querySelectorAll("[data-excluir]").forEach(botao => {
+        botao.addEventListener("click", () => {
+            excluirUtensilio(botao.dataset.excluir);
+        });
+    });
 }
 
 function formatarDimensoes(item) {

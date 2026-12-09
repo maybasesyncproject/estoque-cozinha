@@ -3,6 +3,7 @@ import supabaseClient from "./supabase.js";
 
 let receitasCarregadas = [];
 let ingredientesDisponiveis = [];
+let receitaEmEdicaoId = null;
 
 export async function iniciarReceitas() {
     renderizarReceitas();
@@ -232,9 +233,21 @@ async function cadastrarReceita(evento) {
         ativo: true
     };
 
-    const { error } = await supabaseClient
-        .from("receitas")
-        .insert(dados);
+    let resultado;
+
+    if (receitaEmEdicaoId) {
+        resultado = await supabaseClient
+            .from("receitas")
+            .update(dados)
+            .eq("id", receitaEmEdicaoId)
+            .eq("usuario_id", usuario.id);
+    } else {
+        resultado = await supabaseClient
+            .from("receitas")
+            .insert(dados);
+    }
+
+    const { error } = resultado;
 
     if (error) {
         console.error("Erro ao cadastrar receita:", error);
@@ -242,9 +255,22 @@ async function cadastrarReceita(evento) {
         return;
     }
 
+    const estavaEditando = Boolean(receitaEmEdicaoId);
+
+    receitaEmEdicaoId = null;
+
     document.getElementById("formNovaReceita").reset();
 
-    mostrarMensagem("Receita cadastrada com sucesso.", "sucesso");
+    document.querySelector("#formNovaReceita button[type='submit']")
+        .textContent = "Cadastrar receita";
+
+    mostrarMensagem(
+        estavaEditando
+            ? "Receita atualizada com sucesso."
+            : "Receita cadastrada com sucesso.",
+        "sucesso"
+    );
+
     await carregarDados();
 }
 
@@ -359,6 +385,7 @@ function renderizarTabela() {
                         <th>Peso total</th>
                         <th>Rendimento</th>
                         <th>Ficha técnica</th>
+                        <th>Ações</th>
                     </tr>
                 </thead>
 
@@ -369,9 +396,9 @@ function renderizarTabela() {
                             <td>${escaparHTML(receita.categoria || "-")}</td>
                             <td>
                                 ${receita.peso_total_g == null
-                                    ? "-"
-                                    : formatarQuantidade(receita.peso_total_g) + " g"
-                                }
+            ? "-"
+            : formatarQuantidade(receita.peso_total_g) + " g"
+        }
                             </td>
                             <td>
                                 ${formatarQuantidade(receita.rendimento_quantidade)}
@@ -384,6 +411,16 @@ function renderizarTabela() {
                                     Ver ficha técnica
                                 </button>
                             </td>
+                            <td>
+                            <button class="btn btn-secundario"
+                                data-editar="${receita.id}">
+                                Editar
+                            </button>
+                            <button class="btn btn-perigo"
+                                data-inativar="${receita.id}">
+                                Excluir
+                            </button>
+                        </td>
                         </tr>
                     `).join("")}
                 </tbody>
@@ -396,6 +433,73 @@ function renderizarTabela() {
             mostrarDetalhesReceita(botao.dataset.receita);
         });
     });
+    container.querySelectorAll("[data-editar]").forEach(botao => {
+        botao.addEventListener("click", () => {
+            editarReceita(botao.dataset.editar);
+        });
+    });
+    container.querySelectorAll("[data-inativar]").forEach(botao => {
+    botao.addEventListener("click", () => {
+        excluirReceita(botao.dataset.inativar);
+    });
+});
+}
+
+function editarReceita(id) {
+    const receita = receitasCarregadas.find(item => item.id === id);
+
+    if (!receita) return;
+
+    receitaEmEdicaoId = id;
+
+    document.getElementById("nomeReceita").value = receita.nome;
+    document.getElementById("categoriaReceita").value = receita.categoria || "";
+    document.getElementById("pesoTotalReceita").value = receita.peso_total_g ?? "";
+    document.getElementById("rendimentoReceita").value = receita.rendimento_quantidade;
+    document.getElementById("unidadeRendimentoReceita").value = receita.rendimento_unidade;
+    document.getElementById("modoPreparoReceita").value = receita.modo_preparo || "";
+    document.getElementById("observacoesReceita").value = receita.observacoes || "";
+
+    const botao = document.querySelector("#formNovaReceita button[type='submit']");
+    botao.textContent = "Salvar alterações";
+
+    document.getElementById("nomeReceita").focus();
+}
+
+async function excluirReceita(id) {
+    const confirmar = window.confirm(
+        "Deseja realmente excluir esta receita? Ela deixará de aparecer nas receitas ativas, mas o histórico será preservado."
+    );
+
+    if (!confirmar) return;
+
+    const usuario = window.usuarioAtual;
+
+    const { error } = await supabaseClient
+        .from("receitas")
+        .update({ ativo: false })
+        .eq("id", id)
+        .eq("usuario_id", usuario.id);
+
+    if (error) {
+        console.error("Erro ao inativar receita:", error);
+        mostrarMensagem("Não foi possível excluir a receita.", "erro");
+        return;
+    }
+
+    if (receitaEmEdicaoId === id) {
+        receitaEmEdicaoId = null;
+        document.getElementById("formNovaReceita").reset();
+
+        document.querySelector("#formNovaReceita button[type='submit']")
+            .textContent = "Cadastrar receita";
+    }
+
+    document.getElementById("detalhesReceita").innerHTML = "";
+
+    mostrarMensagem("Receita excluída com sucesso.", "sucesso");
+
+    await carregarDados();
 }
 
 async function mostrarDetalhesReceita(receitaId) {
@@ -453,8 +557,8 @@ async function mostrarDetalhesReceita(receitaId) {
             <div class="separador"></div>
 
             ${ingredientes.length === 0
-                ? `<p class="lista-vazia">Nenhum ingrediente adicionado.</p>`
-                : `
+            ? `<p class="lista-vazia">Nenhum ingrediente adicionado.</p>`
+            : `
                     <div class="tabela-container">
                         <table>
                             <thead>
@@ -491,7 +595,7 @@ async function mostrarDetalhesReceita(receitaId) {
                         </table>
                     </div>
                 `
-            }
+        }
 
             ${receita.modo_preparo ? `
                 <div class="separador"></div>

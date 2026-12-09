@@ -2,6 +2,7 @@
 import supabaseClient from "./supabase.js";
 
 let embalagensCarregadas = [];
+let embalagemEditandoId = null;
 
 export async function iniciarEmbalagens() {
     renderizarEmbalagens();
@@ -15,10 +16,9 @@ function renderizarEmbalagens() {
 
     container.innerHTML = `
         <div class="painel">
-            <h2>Cadastrar embalagem</h2>
+            <h2 id="tituloFormularioEmbalagem">Cadastrar embalagem</h2>
 
             <form id="formNovaEmbalagem" class="formulario">
-
                 <div class="campo">
                     <label>Nome da embalagem</label>
                     <input type="text" id="nomeEmbalagem" required
@@ -95,11 +95,16 @@ function renderizarEmbalagens() {
                 </div>
 
                 <div class="acoes">
-                    <button type="submit" class="btn btn-principal">
+                    <button type="submit" class="btn btn-principal"
+                        id="btnSalvarEmbalagem">
                         Cadastrar embalagem
                     </button>
-                </div>
 
+                    <button type="button" class="btn"
+                        id="btnCancelarEdicao" hidden>
+                        Cancelar edição
+                    </button>
+                </div>
             </form>
         </div>
 
@@ -119,10 +124,13 @@ function renderizarEmbalagens() {
     `;
 
     document.getElementById("formNovaEmbalagem")
-        .addEventListener("submit", cadastrarEmbalagem);
+        .addEventListener("submit", salvarEmbalagem);
 
     document.getElementById("pesquisaEmbalagem")
         .addEventListener("input", renderizarTabela);
+
+    document.getElementById("btnCancelarEdicao")
+        .addEventListener("click", cancelarEdicao);
 }
 
 async function carregarEmbalagens() {
@@ -146,7 +154,7 @@ async function carregarEmbalagens() {
     renderizarTabela();
 }
 
-async function cadastrarEmbalagem(evento) {
+async function salvarEmbalagem(evento) {
     evento.preventDefault();
 
     const usuario = window.usuarioAtual;
@@ -169,7 +177,6 @@ async function cadastrarEmbalagem(evento) {
     }
 
     const dados = {
-        usuario_id: usuario.id,
         nome,
         categoria: document.getElementById("categoriaEmbalagem").value || null,
         quantidade,
@@ -185,19 +192,154 @@ async function cadastrarEmbalagem(evento) {
             document.getElementById("observacoesEmbalagem").value.trim() || null
     };
 
-    const { error } = await supabaseClient
-        .from("embalagens")
-        .insert(dados);
+    if (embalagemEditandoId) {
+        const id = embalagemEditandoId;
 
-    if (error) {
-        console.error("Erro ao cadastrar embalagem:", error);
-        mostrarMensagem("Não foi possível cadastrar a embalagem.", "erro");
+        const { data, error } = await supabaseClient
+            .from("embalagens")
+            .update({
+                ...dados,
+                updated_at: new Date().toISOString()
+            })
+            .eq("id", id)
+            .eq("usuario_id", usuario.id)
+            .select("id");
+
+        if (error) {
+            console.error("Erro ao editar embalagem:", error);
+            mostrarMensagem("Não foi possível editar a embalagem.", "erro");
+            return;
+        }
+
+        if (!data || data.length === 0) {
+            mostrarMensagem("Embalagem não encontrada ou sem permissão.", "erro");
+            return;
+        }
+
+        cancelarEdicao();
+        mostrarMensagem("Embalagem atualizada com sucesso.", "sucesso");
+
+    } else {
+        const { error } = await supabaseClient
+            .from("embalagens")
+            .insert({
+                ...dados,
+                usuario_id: usuario.id
+            });
+
+        if (error) {
+            console.error("Erro ao cadastrar embalagem:", error);
+            mostrarMensagem("Não foi possível cadastrar a embalagem.", "erro");
+            return;
+        }
+
+        document.getElementById("formNovaEmbalagem").reset();
+        mostrarMensagem("Embalagem cadastrada com sucesso.", "sucesso");
+    }
+
+    await carregarEmbalagens();
+}
+
+function editarEmbalagem(id) {
+    const item = embalagensCarregadas.find(
+        embalagem => embalagem.id === id
+    );
+
+    if (!item) {
+        mostrarMensagem("Embalagem não encontrada.", "erro");
         return;
     }
 
+    embalagemEditandoId = item.id;
+
+    document.getElementById("nomeEmbalagem").value = item.nome || "";
+    document.getElementById("categoriaEmbalagem").value = item.categoria || "";
+    document.getElementById("quantidadeEmbalagem").value = item.quantidade ?? 0;
+    document.getElementById("unidadeEmbalagem").value = item.unidade || "un";
+    document.getElementById("comprimentoEmbalagem").value = item.comprimento ?? "";
+    document.getElementById("larguraEmbalagem").value = item.largura ?? "";
+    document.getElementById("alturaEmbalagem").value = item.altura ?? "";
+    document.getElementById("unidadeDimensaoEmbalagem").value =
+        item.unidade_dimensao || "cm";
+    document.getElementById("localizacaoEmbalagem").value =
+        item.localizacao || "";
+    document.getElementById("observacoesEmbalagem").value =
+        item.observacoes || "";
+
+    document.getElementById("tituloFormularioEmbalagem").textContent =
+        "Editar embalagem";
+
+    document.getElementById("btnSalvarEmbalagem").textContent =
+        "Salvar alterações";
+
+    document.getElementById("btnCancelarEdicao").hidden = false;
+
+    document.getElementById("tituloFormularioEmbalagem")
+        .scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function cancelarEdicao() {
+    embalagemEditandoId = null;
+
     document.getElementById("formNovaEmbalagem").reset();
 
-    mostrarMensagem("Embalagem cadastrada com sucesso.", "sucesso");
+    document.getElementById("tituloFormularioEmbalagem").textContent =
+        "Cadastrar embalagem";
+
+    document.getElementById("btnSalvarEmbalagem").textContent =
+        "Cadastrar embalagem";
+
+    document.getElementById("btnCancelarEdicao").hidden = true;
+}
+
+async function excluirEmbalagem(id) {
+    const usuario = window.usuarioAtual;
+
+    if (!usuario) {
+        mostrarMensagem("Faça login novamente.", "erro");
+        return;
+    }
+
+    const item = embalagensCarregadas.find(
+        embalagem => embalagem.id === id
+    );
+
+    if (!item) {
+        mostrarMensagem("Embalagem não encontrada.", "erro");
+        return;
+    }
+
+    const confirmar = window.confirm(
+        `Deseja realmente excluir a embalagem "${item.nome}"?\n\n` +
+        "Essa operação não poderá ser desfeita."
+    );
+
+    if (!confirmar) return;
+
+    const { data, error } = await supabaseClient
+        .from("embalagens")
+        .delete()
+        .eq("id", id)
+        .eq("usuario_id", usuario.id)
+        .select("id");
+
+    if (error) {
+        console.error("Erro ao excluir embalagem:", error);
+        mostrarMensagem("Não foi possível excluir a embalagem.", "erro");
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        mostrarMensagem("Embalagem não encontrada ou sem permissão.", "erro");
+        return;
+    }
+
+    if (embalagemEditandoId === id) {
+        cancelarEdicao();
+    }
+
+    mostrarMensagem("Embalagem excluída com sucesso.", "sucesso");
+
     await carregarEmbalagens();
 }
 
@@ -241,6 +383,7 @@ function renderizarTabela() {
                         <th>Dimensões</th>
                         <th>Localização</th>
                         <th>Observações</th>
+                        <th>Ações</th>
                     </tr>
                 </thead>
 
@@ -256,12 +399,41 @@ function renderizarTabela() {
                             <td>${formatarDimensoes(item)}</td>
                             <td>${escaparHTML(item.localizacao || "-")}</td>
                             <td>${escaparHTML(item.observacoes || "-")}</td>
+                            <td>
+                                <div class="acoes">
+                                    <button type="button"
+                                        class="btn btn-secundario"
+                                        data-acao="editar"
+                                        data-id="${escaparHTML(item.id)}">
+                                        Editar
+                                    </button>
+
+                                    <button type="button"
+                                        class="btn btn-perigo"
+                                        data-acao="excluir"
+                                        data-id="${escaparHTML(item.id)}">
+                                        Excluir
+                                    </button>
+                                </div>
+                            </td>
                         </tr>
                     `).join("")}
                 </tbody>
             </table>
         </div>
     `;
+
+    container.querySelectorAll("[data-acao]").forEach(botao => {
+        botao.addEventListener("click", () => {
+            const id = botao.dataset.id;
+
+            if (botao.dataset.acao === "editar") {
+                editarEmbalagem(id);
+            } else if (botao.dataset.acao === "excluir") {
+                excluirEmbalagem(id);
+            }
+        });
+    });
 }
 
 function formatarDimensoes(item) {

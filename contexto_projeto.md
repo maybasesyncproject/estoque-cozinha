@@ -2,356 +2,206 @@
 
 **Última atualização:** 09/12/2026
 
-## 1. Objetivo do projeto
+## 1. Projeto
 
-Sistema web de gerenciamento de estoque para cozinha/confeitaria, desenvolvido com:
-- HTML
-- CSS
-- JavaScript modular
-- Supabase (banco de dados e autenticação)
-- GitHub
-- VS Code
+Sistema web de gerenciamento de estoque para cozinha/confeitaria.
 
-**Repositório:**  
-https://github.com/maybasesyncproject/estoque-cozinha
+**Tecnologias:** HTML, CSS, JavaScript modular e Supabase.
+
+**Repositório:** https://github.com/maybasesyncproject/estoque-cozinha
 
 **Branch:** `main`
 
-## 2. Preferências para continuidade
+## 2. Estrutura JavaScript
 
-- Trabalhar uma etapa por vez.
+- `app.js`
+- `auth.js`
+- `embalagens.js`
+- `ingredientes.js`
+- `movimentacoes.js`
+- `navegacao.js`
+- `producao.js`
+- `receitas.js`
+- `relatorios.js`
+- `supabase.js`
+- `utensilios.js`
+
+## 3. Regras de desenvolvimento
+
+- Uma etapa por vez.
 - Respostas curtas e objetivas.
-- Economizar a janela de contexto.
-- Não repetir decisões já confirmadas.
-- Não presumir que códigos ou comandos foram executados.
-- Antes de alterar código, verificar o arquivo atual.
-- Não inventar tabelas, colunas, funções ou relacionamentos.
-- Preservar dados e históricos.
-- Fornecer alterações pontuais e indicar exatamente onde aplicá-las.
+- Economizar contexto.
+- Verificar o código atual antes de alterar.
+- Não presumir que alterações foram executadas.
+- Não inventar tabelas, colunas ou relacionamentos.
+- Preservar históricos e dados existentes.
+- Aguardar confirmação dos testes antes de avançar.
 
-## 3. Estrutura de arquivos JavaScript
+## 4. Funcionalidades concluídas
 
-Arquivos existentes:
+### Ingredientes
+- Cadastro de ingredientes.
+- Controle individual de pacotes e potes.
+- Estoque consolidado por ingrediente.
+- Cadastro de compras e custos.
+- Cálculo pelo custo unitário da última compra válida.
+- Cadastro de pacotes integrado à RPC `cadastrar_pacote_com_compra`.
+- Exclusão por erro cadastral com preservação do histórico.
 
-- `js/app.js`
-- `js/auth.js`
-- `js/embalagens.js`
-- `js/ingredientes.js`
-- `js/movimentacoes.js`
-- `js/navegacao.js`
-- `js/producao.js`
-- `js/receitas.js`
-- `js/relatorios.js`
-- `js/supabase.js`
-- `js/utensilios.js`
+### Movimentações
+- Tabela `movimentacoes`.
+- Consulta e exibição do histórico.
+- RPC `registrar_movimentacao_estoque`.
+- Cadastro de pacotes integrado ao histórico.
+- Alteração de estoque e movimentação na mesma transação.
 
-## 4. Regras do estoque de ingredientes
+### Embalagens
+- Cadastro.
+- Pesquisa.
+- Edição.
+- Exclusão física.
 
-O estoque é controlado individualmente por pacote/pote.
+Implementação realizada em `js/embalagens.js`. Teste informado como aparentemente bem-sucedido.
 
-Cada unidade pode possuir:
-- Ingrediente
-- Marca
-- Quantidade
-- Situação: aberto ou fechado
-- Tipo de armazenamento
-- Localização
-- Validade
-- Data de abertura
-- Observações
-- Custo total
-- Status ativo/inativo
+### Utensílios
+- Cadastro.
+- Pesquisa.
+- Edição.
+- Exclusão física definitiva.
+- Formulário compartilhado.
 
-O sistema também apresenta o estoque total consolidado por ingrediente.
+Implementação em `js/utensilios.js`.
 
-## 5. Sistema de compras e custos
+**Testado com sucesso pelo usuário em 09/12/2026.**
 
-Tabela `compras_ingredientes`:
+## 5. Banco de dados e regras importantes
 
-- `id`
-- `usuario_id`
-- `ingrediente_id`
-- `unidade_estoque_id`
-- `quantidade_comprada`
-- `custo_total`
-- `data_compra`
-- `observacoes`
-- `created_at`
-- `considerar_no_custo`
+### Compras
 
-A coluna `considerar_no_custo` existe e foi confirmada.
+Tabela `compras_ingredientes`.
 
-Definição:
+Coluna `considerar_no_custo` controla se a compra participa do cálculo.
 
-`considerar_no_custo boolean NOT NULL DEFAULT true`
+Custo atual:
 
-### Regra de cálculo do custo atual
+`custo_total / quantidade_comprada`
 
-Não utilizar média ponderada.
+Considerar somente compras válidas, ordenadas por `created_at DESC`.
 
-O custo atual é determinado pela última compra válida:
+### Estoque
 
-`custo unitário = custo_total / quantidade_comprada`
+- `unidades_estoque`: fonte do estoque físico.
+- `compras_ingredientes`: histórico de compras e custos.
+- `movimentacoes`: histórico de alterações físicas.
 
-Uma compra é válida quando:
-- Pertence ao ingrediente.
-- `custo_total` não é NULL.
-- `quantidade_comprada` é maior que zero.
-- `considerar_no_custo = true`.
-- Possui `created_at`.
+### Exclusão de pacotes
 
-As compras são ordenadas por `created_at DESC`.
+**Retirada:** desativa o pacote e preserva a compra no cálculo.
 
-Se não houver compra válida, o custo deve aparecer como não informado.
+**Erro cadastral:** desativa o pacote e invalida somente a compra vinculada.
 
-### Decisão sobre exclusão de pacotes
+### Segurança
 
-**Retirar do estoque:**
-- Altera `unidades_estoque.ativo` para `false`.
-- Mantém a compra válida no cálculo do custo.
-- Preserva o histórico.
+As operações devem respeitar o usuário autenticado (`auth.uid()`) e as políticas RLS existentes.
 
-**Excluir por erro de cadastro:**
-- Desativa o pacote.
-- Altera somente a compra vinculada àquele pacote para `considerar_no_custo = false`.
-- Mantém as demais compras válidas.
-- Preserva o histórico.
+## 6. Receitas — situação atual
 
-## 6. RPC de cadastro de pacotes
+Arquivo: `js/receitas.js`
 
-Função existente:
+### Funcionalidades existentes
 
-`cadastrar_pacote_com_compra`
+- Cadastro de receitas.
+- Categorias.
+- Peso total.
+- Rendimento e unidade.
+- Modo de preparo.
+- Observações.
+- Ficha técnica.
+- Associação de ingredientes.
+- Remoção de ingredientes da ficha técnica.
+- Pesquisa de receitas.
 
-Parâmetros:
+Tabelas utilizadas:
+- `receitas`
+- `receita_ingredientes`
+- `ingredientes`
 
-- `p_ingrediente_id uuid`
-- `p_marca text`
-- `p_quantidade numeric`
-- `p_custo_total numeric`
-- `p_situacao text`
-- `p_tipo_armazenamento text`
-- `p_localizacao text`
-- `p_validade date`
-- `p_data_abertura date`
-- `p_observacoes text`
-- `p_data_compra date`
+A tabela `receitas` possui a coluna `ativo`.
 
-### Funcionamento
+A listagem utiliza `ativo = true`.
 
-- Obtém o usuário com `auth.uid()`.
-- Valida os dados.
-- Insere o pacote em `unidades_estoque`.
-- Quando o custo é informado, registra a compra em `compras_ingredientes`.
-- Quando o custo é NULL, não cria registro de compra.
-- Retorna o ID do pacote.
+### Alterações iniciadas em 09/12/2026
 
-### Alteração realizada em 09/12/2026
+Foi acrescentado:
+- Variável `receitaEmEdicaoId`.
+- Botão Editar.
+- Botão Excluir.
+- Função `editarReceita()` para preencher o formulário.
 
-A função foi atualizada para também inserir uma movimentação na tabela `movimentacoes`.
+Foi proposta a adaptação de `cadastrarReceita()` para utilizar `.update()` durante a edição, em vez de `.insert()`.
 
-Após o cadastro do pacote, registra:
+Também foi fornecida a função `excluirReceita()` para inativar receitas com `ativo = false`.
 
-- `usuario_id`
-- `ingrediente_id`
-- `unidade_estoque_id`
-- `tipo = 'entrada'`
-- `quantidade = p_quantidade`
-- `observacoes`
+**Atenção: não há confirmação de que todas essas alterações foram aplicadas ou testadas.**
 
-A observação utiliza o conteúdo de `p_observacoes` ou, quando vazio, `Cadastro de pacote no estoque`.
+### Pendências da área de receitas
 
-As três operações acontecem na mesma transação:
-1. Cadastro do pacote.
-2. Registro da compra, quando existe custo.
-3. Registro da entrada no histórico.
+1. Verificar se o salvamento de edição está utilizando `.update()` corretamente.
+2. Verificar se o botão volta ao texto "Cadastrar receita" após salvar ou cancelar.
+3. Confirmar a implementação do evento `data-inativar`.
+4. Confirmar a implementação da função `excluirReceita()`.
+5. Testar edição de todos os campos.
+6. Testar inativação de uma receita.
+7. Verificar se receitas inativas desaparecem das seleções de produção.
+8. Verificar se fichas técnicas e históricos de produção permanecem preservados.
 
-### Regra confirmada
+**Decisão confirmada:** excluir receita significa inativar (`ativo = false`), nunca apagar definitivamente.
 
-Todo pacote cadastrado gera uma movimentação de entrada, inclusive:
-- Pacotes sem preço informado.
-- Pacotes que já existiam fisicamente antes da utilização do sistema.
+## 7. Movimentações — integrações pendentes
 
-### Teste realizado
+A RPC `registrar_movimentacao_estoque` aceita atualmente:
 
-**Resultado: SUCESSO.**
-
-O usuário confirmou que o cadastro de pacote funcionou após a atualização da RPC.
-
-## 7. RPC de exclusão por erro
-
-Função:
-
-`public.excluir_pacote_por_erro(p_unidade_estoque_id uuid)`
-
-Características confirmadas:
-- `SECURITY INVOKER`.
-- `prosecdef = false`.
-- Verifica o usuário autenticado.
-- Verifica se o pacote está ativo e pertence ao usuário.
-- Invalida somente a compra vinculada ao pacote.
-- Desativa o pacote.
-- Mantém o histórico.
-
-## 8. Sistema de movimentações
-
-Tabela existente:
-
-`public.movimentacoes`
-
-Estrutura confirmada:
-
-| Coluna | Tipo |
-|---|---|
-| `id` | uuid |
-| `usuario_id` | uuid |
-| `ingrediente_id` | uuid |
-| `unidade_estoque_id` | uuid |
-| `producao_id` | uuid |
-| `tipo` | text |
-| `quantidade` | numeric |
-| `observacoes` | text |
-| `created_at` | timestamptz |
-| `arquivada` | boolean |
-| `arquivada_em` | timestamptz |
-
-### Função existente
-
-`registrar_movimentacao_estoque`
-
-Parâmetros:
-- `p_unidade_id uuid`
-- `p_tipo text`
-- `p_quantidade numeric`
-- `p_observacoes text DEFAULT NULL`
-
-Tipos aceitos atualmente:
 - `entrada`
 - `ajuste`
 - `perda`
 
-Funcionamento:
-- Verifica autenticação.
-- Verifica se o pacote pertence ao usuário e está ativo.
-- Bloqueia a linha com `FOR UPDATE`.
-- Atualiza a quantidade em `unidades_estoque`.
-- Insere o registro em `movimentacoes`.
-- Executa as duas operações na mesma transação.
+Integrações ainda pendentes:
 
-Segurança confirmada:
-- `SECURITY INVOKER`.
-- `search_path = public`.
+- Abertura de pacotes.
+- Consumo manual.
+- Consumo na produção.
+- Retirada do estoque.
 
-### Triggers
+Ajustes e perdas já são contemplados pela RPC, mas precisam de verificação na interface.
 
-Foi verificado que existe somente o trigger:
+### Produção
 
-`trg_updated_at`
+Arquivo: `js/producao.js`
 
-Ele executa `atualizar_updated_at()` antes de atualizações em `unidades_estoque`.
+A função `confirmarProducao()` ainda precisa de implementação transacional da baixa de ingredientes.
 
-Não existem triggers automáticos de registro de movimentações.
+**Não considerar a baixa automática como concluída.**
 
-### Decisões sobre o histórico
+## 8. Outras pendências
 
-A estrutura definida é:
+### Ingredientes
+- Verificar a coluna `ativo` da tabela `ingredientes`.
+- Implementação de inativação de ingredientes permanece pendente e não deve ser retomada sem solicitação.
 
-- `unidades_estoque`: fonte do estoque físico.
-- `compras_ingredientes`: histórico de compras e custos.
-- `movimentacoes`: histórico de entradas, saídas, aberturas, consumos e ajustes.
+### Movimentações
+- Verificar compatibilidade entre os tipos apresentados na interface e os aceitos pelo banco.
+- Implementar as operações pendentes com transações.
 
-Alteração do estoque e registro da movimentação devem ocorrer na mesma transação do banco.
+### Relatórios
+- Verificar se os relatórios contemplam corretamente os históricos de compras, movimentações e produção.
 
-Operações que devem gerar histórico:
+## 9. Procedimento para continuar
 
-| Operação | Registro |
-|---|---|
-| Cadastro de pacote | Entrada |
-| Abertura de pacote | Abertura |
-| Consumo manual | Saída |
-| Consumo na produção | Consumo na produção |
-| Ajuste de quantidade | Ajuste |
-| Retirada do estoque | Retirada |
-| Exclusão por erro cadastral | Não gera movimentação |
+1. Identificar a funcionalidade solicitada.
+2. Consultar o arquivo atualizado no GitHub ou solicitar seu conteúdo.
+3. Verificar o banco de dados quando necessário.
+4. Fazer alterações pontuais.
+5. Solicitar testes.
+6. Atualizar este documento somente após confirmação do resultado.
 
-A exclusão por erro cadastral é uma correção de cadastro, não uma movimentação física.
-
-### Estado atual da integração
-
-- Cadastro de pacotes: integrado à tabela `movimentacoes` e testado com sucesso.
-- Abertura de pacotes: integração pendente.
-- Consumo manual: integração pendente.
-- Consumo na produção: integração pendente.
-- Ajustes: a RPC existente já contempla esse tipo.
-- Perdas: a RPC existente já contempla esse tipo.
-- Retirada do estoque: integração pendente.
-
-A tela `js/movimentacoes.js` já possui estrutura de consulta do histórico e chamada à RPC `registrar_movimentacao_estoque`.
-
-Atenção: a RPC atual aceita somente `entrada`, `ajuste` e `perda`. Os demais tipos ainda precisam ser avaliados antes de qualquer alteração.
-
-## 9. Análise dos módulos JavaScript
-
-### `js/ingredientes.js`
-
-Funções principais:
-- `carregarIngredientes()`
-- `cadastrarIngrediente()`
-- `cadastrarUnidade()`
-- `calcularCustoAtual()`
-- `renderizarTabela()`
-- `renderizarEmbalagens()`
-- `editarUnidade()`
-- `salvarEdicaoUnidade()`
-- `excluirUnidade()`
-- `excluirIngrediente()`
-- `abrirPacote()`
-- `verificarVinculosHistoricos()`
-
-As operações de cadastro, abertura, edição e retirada foram analisadas em relação ao registro de movimentações.
-
-O cadastro de pacotes foi integrado por meio da RPC.
-
-A integração das demais operações continua pendente.
-
-### `js/producao.js`
-
-A função `confirmarProducao()` ainda depende da implementação da função transacional de baixa do estoque.
-
-Não considerar a baixa automática como concluída.
-
-### `js/embalagens.js`
-
-O módulo trabalha com a tabela `embalagens`.
-
-A integração de consumo e movimentações de embalagens ainda precisa ser avaliada separadamente.
-
-### `js/movimentacoes.js`
-
-Possui estrutura de consulta e exibição do histórico, formulário de movimentações e chamada à RPC existente.
-
-É necessário verificar a compatibilidade entre os tipos exibidos na interface e os tipos aceitos pela função SQL.
-
-## 10. Exclusão de ingredientes — decisão pendente
-
-O usuário escolheu apenas inativar ingredientes, sem apagar os registros históricos.
-
-Comportamento desejado:
-- Ingrediente inativado desaparece da lista de ingredientes ativos.
-- Compras, movimentações, receitas e produções permanecem registradas.
-- Pacotes vinculados não são apagados.
-- Histórico continua disponível.
-
-A coluna `ativo` da tabela `ingredientes` ainda não foi verificada.
-
-**Não retomar essa implementação sem solicitação do usuário.**
-
-## 11. Próxima etapa
-
-O cadastro de pacotes já foi integrado ao histórico de movimentações e testado com sucesso.
-
-O usuário deseja iniciar uma nova funcionalidade.
-
-Aguardar a próxima solicitação antes de propor alterações.
-
-Não reconstruir o sistema nem alterar funcionalidades já concluídas.
+**Não reconstruir funcionalidades já concluídas. Não escolher antecipadamente a próxima implementação.**
