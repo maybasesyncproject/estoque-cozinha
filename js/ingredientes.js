@@ -37,6 +37,8 @@ function renderizarIngredientes() {
                         <option value="Laticínios">Laticínios</option>
                         <option value="Gorduras">Gorduras</option>
                         <option value="Frutas">Frutas</option>
+                        <option value="Condimentos">Condimentos</option>
+                        <option value="Secos">Secos</option>
                         <option value="Outros">Outros</option>
                     </select>
                 </div>
