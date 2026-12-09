@@ -565,20 +565,64 @@ Uma alteração só deve ser marcada como concluída após confirmação de exec
 ---
 
 # 11. LISTA DE PENDÊNCIAS
+Atualize a lista de pendências do `contexto_projeto.md` com as informações abaixo. Separei o que já foi concluído, a nova regra definida e o que ainda precisa ser feito.
 
-- [ ] Executar a consulta geral da estrutura do banco.
-- [ ] Criar e preencher `database/estrutura_banco.json`.
-- [ ] Criar e organizar `database/schema.sql`.
-- [ ] Documentar as funções SQL/RPC existentes.
-- [ ] Confirmar a alteração de nulabilidade de `compras_ingredientes.custo_total`.
-- [ ] Confirmar a atualização da função `cadastrar_pacote_com_compra`.
-- [ ] Corrigir o campo de preço opcional em `js/ingredientes.js`.
-- [ ] Corrigir a conversão de campo vazio para NULL.
-- [ ] Substituir média ponderada pelo último preço válido.
-- [ ] Conferir unidades e conversões dos ingredientes.
-- [ ] Testar cadastro com preço.
-- [ ] Testar cadastro sem preço.
-- [ ] Testar cálculos de custo.
-- [ ] Validar os demais módulos do sistema.
+## **Atualização da lista de pendências — ESTOQUE-COZINHA**
 
-**Prioridade imediata: concluir a documentação do banco e corrigir o cadastro e os cálculos do módulo de ingredientes.**
+### **1. Concluído**
+
+- Permitir cadastrar pacotes de ingredientes sem informar o preço de compra.
+- Permitir que `custo_total` seja enviado como `NULL` na função `cadastrar_pacote_com_compra()`.
+- Validar que o cadastro sem preço funcione corretamente. Teste realizado com sucesso.
+- Identificar a causa do custo incorreto dos ingredientes: a função `calcularCustoMedio()` utiliza média ponderada de todas as compras, inclusive compras vinculadas a pacotes inativos.
+- Confirmar que a tabela `compras_ingredientes` possui a coluna `created_at`.
+
+### **2. Decisão de regra de negócio**
+
+**O custo atual dos ingredientes deverá ser calculado com base na última compra válida.**
+
+Regra definida:
+
+1. Considerar somente compras com `custo_total` e `quantidade_comprada` válidos.
+2. Identificar a compra mais recente utilizando `created_at DESC`.
+3. Calcular o custo unitário dividindo o custo total pela quantidade comprada.
+4. Não utilizar a média ponderada das compras anteriores.
+5. Compras antigas devem permanecer no histórico, mas não interferir no custo atual.
+6. Se não houver nenhuma compra com preço informado, o custo atual deverá ser apresentado como não informado.
+
+Separar os conceitos:
+
+- **Custo atual:** utilizado nos cálculos das receitas e da produção.
+- **Histórico de compras:** preserva os valores e registros de compras anteriores.
+
+### **3. Pendências de desenvolvimento**
+
+- Substituir a lógica de `calcularCustoMedio()` pela lógica de última compra válida.
+- Garantir que a ordenação utilize `created_at DESC`.
+- Verificar o comportamento quando houver compras com o mesmo `created_at`.
+- Corrigir a edição de pacotes para permitir alterar o preço de compra.
+- Fazer com que a edição atualize corretamente o custo correspondente em `unidades_estoque` e `compras_ingredientes`.
+- Preservar o histórico de compras sem gerar registros duplicados durante a edição.
+- Verificar a exclusão de pacotes: pacotes inativos não devem apagar o histórico de compras.
+- Testar o cálculo do custo atual após cadastro, edição e exclusão de pacotes.
+- Testar ingredientes que nunca tiveram preço informado.
+
+### **4. Pontos técnicos que precisam ser inspecionados antes das alterações**
+
+- Estrutura completa de `compras_ingredientes`.
+- Estrutura completa de `unidades_estoque`.
+- Relacionamento entre as duas tabelas.
+- Função `calcularCustoMedio()` em `js/ingredientes.js`.
+- Função `salvarEdicaoUnidade()`.
+- Função `excluirUnidade()`.
+- Políticas RLS e permissões de atualização das tabelas.
+- Eventuais funções SQL/RPC utilizadas na edição.
+
+### **5. Observações para continuidade**
+
+- Não alterar funcionalidades que já estão funcionando sem necessidade.
+- Não excluir registros históricos para corrigir o cálculo.
+- Não implementar a edição de preços antes de verificar a estrutura atual das tabelas e os relacionamentos.
+- Fazer as alterações gradualmente, uma etapa por vez, testando cada modificação antes de avançar.
+
+**Orientação para o novo chat:** comece pela inspeção de `calcularCustoMedio()` e da estrutura das tabelas. A primeira alteração deverá ser exclusivamente a implementação do cálculo pela última compra válida. A edição de pacotes será tratada em uma segunda etapa.

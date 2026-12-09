@@ -80,7 +80,7 @@ function renderizarIngredientes() {
                 </div>
 
                 <div class="campo">
-                    <label>Quantidade comprada (${ "g, ml ou un" })</label>
+                    <label>Quantidade comprada (${"g, ml ou un"})</label>
                     <input type="number" id="quantidadeUnidade"
                         min="0.001" step="any" required>
                 </div>
@@ -88,7 +88,7 @@ function renderizarIngredientes() {
                 <div class="campo">
                     <label>Valor pago pelo pacote (R$)</label>
                     <input type="number" id="valorCompraUnidade"
-                        min="0" step="0.01" placeholder="Ex.: 12.90" required>
+                        min="0" step="0.01" placeholder="Ex.: 12.90">
                 </div>
 
                 <div class="campo">
@@ -348,14 +348,24 @@ async function cadastrarUnidade(evento) {
     }
 
     const quantidade = Number(document.getElementById("quantidadeUnidade").value);
-    const custoTotal = Number(document.getElementById("valorCompraUnidade").value);
+
+    const valorInformado = document
+        .getElementById("valorCompraUnidade")
+        .value.trim();
+
+    const custoTotal = valorInformado === ""
+        ? null
+        : Number(valorInformado);
 
     if (!Number.isFinite(quantidade) || quantidade <= 0) {
         mostrarErro("Informe uma quantidade válida.");
         return;
     }
 
-    if (!Number.isFinite(custoTotal) || custoTotal < 0) {
+    if (
+        custoTotal !== null &&
+        (!Number.isFinite(custoTotal) || custoTotal < 0)
+    ) {
         mostrarErro("Informe um valor pago válido.");
         return;
     }
@@ -397,7 +407,11 @@ async function cadastrarUnidade(evento) {
     document.getElementById("formNovaUnidade").reset();
     atualizarCampoDataAbertura();
 
-    mostrarSucesso("Pacote cadastrado e compra registrada no histórico.");
+    mostrarSucesso(
+        custoTotal === null
+            ? "Pacote cadastrado sem registro de compra."
+            : "Pacote cadastrado e compra registrada no histórico."
+    );
     await carregarIngredientes();
 }
 
@@ -492,16 +506,16 @@ function renderizarTabela() {
 
                 <tbody>
                     ${filtrados.map(item => {
-                        const unidades = obterUnidadesAtivas(item);
-                        const abertos = unidades.filter(u => u.situacao === "aberto");
-                        const fechados = unidades.filter(u => u.situacao === "fechado");
+        const unidades = obterUnidadesAtivas(item);
+        const abertos = unidades.filter(u => u.situacao === "aberto");
+        const fechados = unidades.filter(u => u.situacao === "fechado");
 
-                        const totalAberto = somarQuantidades(abertos);
-                        const totalFechado = somarQuantidades(fechados);
-                        const total = totalAberto + totalFechado;
-                        const custoMedio = calcularCustoMedio(item.id);
+        const totalAberto = somarQuantidades(abertos);
+        const totalFechado = somarQuantidades(fechados);
+        const total = totalAberto + totalFechado;
+        const custoMedio = calcularCustoMedio(item.id);
 
-                        return `
+        return `
                             <tr>
                                 <td><strong>${escaparHTML(item.nome)}</strong></td>
                                 <td>${escaparHTML(item.categoria || "-")}</td>
@@ -510,9 +524,9 @@ function renderizarTabela() {
                                 <td><strong>${formatarQuantidade(total)} ${escaparHTML(item.unidade_base)}</strong></td>
                                 <td>
                                     ${custoMedio === null
-                                        ? "-"
-                                        : `${formatarMoeda(custoMedio)} / ${escaparHTML(item.unidade_base)}`
-                                    }
+                ? "-"
+                : `${formatarMoeda(custoMedio)} / ${escaparHTML(item.unidade_base)}`
+            }
                                 </td>
                                 <td>
                                     <button class="btn btn-secundario"
@@ -539,7 +553,7 @@ function renderizarTabela() {
                                 </td>
                             </tr>
                         `;
-                    }).join("")}
+    }).join("")}
                 </tbody>
             </table>
         </div>
@@ -613,9 +627,9 @@ function renderizarEmbalagens(ingrediente) {
                             <td>${escaparHTML(unidade.marca || "-")}</td>
                             <td>${formatarQuantidade(unidade.quantidade)} ${escaparHTML(ingrediente.unidade_base)}</td>
                             <td>${unidade.custo_total === null || unidade.custo_total === undefined
-                                ? "-"
-                                : formatarMoeda(unidade.custo_total)
-                            }</td>
+            ? "-"
+            : formatarMoeda(unidade.custo_total)
+        }</td>
                             <td>${unidade.situacao === "aberto" ? "Aberto" : "Fechado"}</td>
                             <td>${formatarData(unidade.validade)}</td>
                             <td>${escaparHTML(unidade.localizacao || "-")}</td>
