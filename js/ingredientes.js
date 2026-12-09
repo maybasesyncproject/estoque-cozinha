@@ -39,6 +39,9 @@ function renderizarIngredientes() {
                         <option value="Frutas">Frutas</option>
                         <option value="Condimentos">Condimentos</option>
                         <option value="Secos">Secos</option>
+                        <option value="Essencias">Essencias</option>
+                        <option value="Corantes">Corantes</option>
+                        <option value="Aditivos">Aditivos</option>
                         <option value="Outros">Outros</option>
                     </select>
                 </div>
