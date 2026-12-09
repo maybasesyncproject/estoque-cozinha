@@ -100,6 +100,17 @@
   },
   {
     "table_schema": "public",
+    "table_name": "compras_ingredientes",
+    "ordinal_position": 10,
+    "column_name": "considerar_no_custo",
+    "data_type": "boolean",
+    "udt_name": "bool",
+    "is_nullable": "NO",
+    "column_default": "true",
+    "chave_primaria": ""
+  },
+  {
+    "table_schema": "public",
     "table_name": "embalagens",
     "ordinal_position": 1,
     "column_name": "id",

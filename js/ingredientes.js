@@ -263,8 +263,9 @@ async function carregarIngredientes() {
 
     const { data: compras, error: erroCompras } = await supabaseClient
         .from("compras_ingredientes")
-        .select("ingrediente_id, quantidade_comprada, custo_total")
-        .eq("usuario_id", usuario.id);
+        .select("ingrediente_id, quantidade_comprada, custo_total, created_at")
+        .eq("usuario_id", usuario.id)
+        .order("created_at", { ascending: false });
 
     if (erroCompras) {
         console.error("Erro ao carregar histórico de compras:", erroCompras);
@@ -441,24 +442,29 @@ function atualizarSelecaoIngredientes() {
     `;
 }
 
-function calcularCustoMedio(ingredienteId) {
-    const compras = comprasCarregadas.filter(
-        compra => compra.ingrediente_id === ingredienteId
-    );
+function calcularCustoAtual(ingredienteId) {
+    const comprasValidas = comprasCarregadas.filter(compra => {
+        const quantidade = Number(compra.quantidade_comprada);
+        const custo = Number(compra.custo_total);
 
-    const quantidadeTotal = compras.reduce(
-        (soma, compra) => soma + Number(compra.quantidade_comprada || 0),
-        0
-    );
+        return (
+            compra.ingrediente_id === ingredienteId &&
+            compra.custo_total !== null &&
+            compra.custo_total !== undefined &&
+            Number.isFinite(quantidade) &&
+            quantidade > 0 &&
+            Number.isFinite(custo) &&
+            custo >= 0 &&
+            compra.created_at
+        );
+    });
 
-    const custoTotal = compras.reduce(
-        (soma, compra) => soma + Number(compra.custo_total || 0),
-        0
-    );
+    if (comprasValidas.length === 0) return null;
 
-    if (quantidadeTotal <= 0) return null;
+    const ultimaCompra = comprasValidas[0];
 
-    return custoTotal / quantidadeTotal;
+    return Number(ultimaCompra.custo_total) /
+        Number(ultimaCompra.quantidade_comprada);
 }
 
 function formatarMoeda(valor) {
@@ -499,7 +505,7 @@ function renderizarTabela() {
                         <th>Total aberto</th>
                         <th>Total fechado</th>
                         <th>Estoque total</th>
-                        <th>Custo médio</th>
+                        <th>Custo atual</th>
                         <th>Ações</th>
                     </tr>
                 </thead>
@@ -513,7 +519,7 @@ function renderizarTabela() {
         const totalAberto = somarQuantidades(abertos);
         const totalFechado = somarQuantidades(fechados);
         const total = totalAberto + totalFechado;
-        const custoMedio = calcularCustoMedio(item.id);
+        const custoAtual = calcularCustoAtual(item.id);
 
         return `
                             <tr>
@@ -523,9 +529,9 @@ function renderizarTabela() {
                                 <td>${formatarQuantidade(totalFechado)} ${escaparHTML(item.unidade_base)}</td>
                                 <td><strong>${formatarQuantidade(total)} ${escaparHTML(item.unidade_base)}</strong></td>
                                 <td>
-                                    ${custoMedio === null
+                                    ${custoAtual === null
                 ? "-"
-                : `${formatarMoeda(custoMedio)} / ${escaparHTML(item.unidade_base)}`
+                : `${formatarMoeda(custoAtual)} / ${escaparHTML(item.unidade_base)}`
             }
                                 </td>
                                 <td>

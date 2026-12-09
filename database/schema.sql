@@ -120,6 +120,7 @@ CREATE TABLE public.compras_ingredientes (
     data_compra date NOT NULL DEFAULT CURRENT_DATE,
     observacoes text,
     created_at timestamptz DEFAULT now(),
+    considerar_no_custo boolean NOT NULL DEFAULT true,
 
     CONSTRAINT compras_ingredientes_pkey PRIMARY KEY (id),
 
@@ -461,6 +462,7 @@ ALTER TABLE public.compras_ingredientes
     ADD CONSTRAINT compras_ingredientes_usuario_id_fkey
     FOREIGN KEY (usuario_id)
     REFERENCES auth.users(id);
+
 
 
 ALTER TABLE public.embalagens
