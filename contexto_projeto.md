@@ -1,23 +1,37 @@
 # CONTEXTO DO PROJETO — ESTOQUE-COZINHA
 
-**Última atualização:** 09/12/2026  
-**Repositório:** https://github.com/maybasesyncproject/estoque-cozinha  
-**Branch:** `main`
+**Última atualização:** 09/12/2026
 
-## 1. OBJETIVO DO PROJETO
+## 1. Objetivo do projeto
 
-Sistema web de controle de estoque para cozinha/confeitaria, desenvolvido com:
+Sistema web de gerenciamento de estoque para cozinha/confeitaria, desenvolvido com:
+- HTML
+- CSS
+- JavaScript modular
+- Supabase (banco de dados e autenticação)
+- GitHub
+- VS Code
 
-- HTML, CSS e JavaScript modular.
-- Supabase como banco de dados e serviço de autenticação.
-- GitHub para versionamento e hospedagem do projeto.
-- Desenvolvimento pelo VS Code.
+Repositório:
+https://github.com/maybasesyncproject/estoque-cozinha
 
-O sistema controla ingredientes, embalagens, utensílios, receitas, produção, movimentações e relatórios.
+Branch: `main`.
 
-## 2. ESTRUTURA DO PROJETO
+## 2. Preferências para continuidade
 
-Principais arquivos JavaScript:
+- Trabalhar uma etapa por vez.
+- Respostas curtas e objetivas.
+- Economizar a janela de contexto.
+- Não repetir decisões já confirmadas.
+- Não presumir que códigos ou comandos foram executados.
+- Antes de alterar código, verificar o arquivo atual.
+- Não inventar tabelas, colunas, funções ou relacionamentos.
+- Preservar dados e históricos.
+- Fornecer alterações pontuais e indicar exatamente onde aplicá-las.
+
+## 3. Estrutura de arquivos JavaScript
+
+Arquivos existentes:
 
 - `js/app.js`
 - `js/auth.js`
@@ -31,200 +45,255 @@ Principais arquivos JavaScript:
 - `js/supabase.js`
 - `js/utensilios.js`
 
-O projeto já possui funcionalidades implementadas. Não reconstruir módulos nem substituir estruturas existentes sem necessidade.
+## 4. Regras do estoque de ingredientes
 
-## 3. REGRA DE CONTROLE DO ESTOQUE
+O estoque é controlado individualmente por pacote/pote.
 
-O estoque de ingredientes é controlado individualmente por pacote ou recipiente.
+Cada unidade pode possuir:
+- Ingrediente
+- Marca
+- Quantidade
+- Situação: aberto ou fechado
+- Tipo de armazenamento
+- Localização
+- Validade
+- Data de abertura
+- Observações
+- Custo total
+- Status ativo/inativo
 
-Cada unidade pode possuir informações como:
+O sistema também apresenta o estoque total consolidado por ingrediente.
 
-- Ingrediente.
-- Marca.
-- Quantidade.
-- Situação: aberto ou fechado.
-- Localização.
-- Validade.
-- Data de abertura.
-- Observações.
-- Custo total, quando informado.
-- Situação ativa ou inativa no estoque.
+## 5. Sistema de compras e custos
 
-O sistema também apresenta informações consolidadas por ingrediente.
+Tabela `compras_ingredientes`:
 
-## 4. BANCO DE DADOS — INFORMAÇÕES CONFIRMADAS
+- `id`
+- `usuario_id`
+- `ingrediente_id`
+- `unidade_estoque_id`
+- `quantidade_comprada`
+- `custo_total`
+- `data_compra`
+- `observacoes`
+- `created_at`
+- `considerar_no_custo`
 
-### Tabela `compras_ingredientes`
+A coluna `considerar_no_custo` foi criada e sua existência confirmada.
 
-Estrutura confirmada:
-
-| Coluna | Tipo | Observação |
-|---|---|---|
-| `id` | uuid | PK, geração automática |
-| `usuario_id` | uuid | NOT NULL |
-| `ingrediente_id` | uuid | NOT NULL |
-| `unidade_estoque_id` | uuid | NULL |
-| `quantidade_comprada` | numeric | NOT NULL |
-| `custo_total` | numeric | NULL |
-| `data_compra` | date | NOT NULL, padrão CURRENT_DATE |
-| `observacoes` | text | NULL |
-| `created_at` | timestamptz | NULL, padrão now() |
-
-Relacionamentos confirmados:
-
-- `ingrediente_id` referencia `ingredientes.id`, com `ON DELETE NO ACTION`.
-- `unidade_estoque_id` referencia `unidades_estoque.id`, com `ON DELETE SET NULL`.
-- `usuario_id` possui chave estrangeira.
-
-### RPC `cadastrar_pacote_com_compra`
-
-A função já existe e:
-
-1. Verifica o usuário autenticado.
-2. Valida a quantidade e o custo.
-3. Cadastra o pacote em `unidades_estoque`.
-4. Registra uma compra em `compras_ingredientes` somente quando `p_custo_total` não é NULL.
-5. Vincula a compra ao pacote por `unidade_estoque_id`.
-6. Retorna o ID do pacote.
-
-O cadastro de pacote sem preço já foi implementado no JavaScript e enviado ao GitHub.
-
-O campo de preço deixou de ser obrigatório. Quando não informado, o pacote é cadastrado sem gerar uma compra no histórico.
-
-## 5. DECISÃO SOBRE O CÁLCULO DO CUSTO
-
-Foi decidido abandonar a média ponderada.
-
-**Regra aprovada: o custo atual do ingrediente será calculado com base na última compra válida.**
-
-Cálculo:
-
-`custo unitário = custo total da compra / quantidade comprada`
-
-A compra considerada deverá:
-
-- Pertencer ao ingrediente.
-- Ter custo total informado.
-- Ter quantidade comprada maior que zero.
-- Ser válida para o cálculo.
-- Ser a compra mais recente entre as compras válidas.
-
-A ordenação prevista utiliza `created_at DESC`.
-
-Se não existir compra válida, o sistema deverá exibir **"Não informado"**.
-
-Compras antigas permanecem armazenadas como histórico.
-
-## 6. PROBLEMA ATUAL: EXCLUSÃO DE PACOTES E CUSTO
-
-Foi identificado que, ao retirar ou excluir um pacote, seu valor continua influenciando o custo atual.
-
-A causa está na separação entre o estoque físico e o histórico de compras.
-
-Não podemos simplesmente desconsiderar todas as compras vinculadas a pacotes inativos, porque:
-
-- Um pacote pode ser consumido normalmente.
-- Um pacote pode ser retirado do estoque por outros motivos.
-- Essas situações não invalidam o preço da compra.
-
-Foi aprovada a seguinte distinção:
-
-| Operação | Efeito no custo |
-|---|---|
-| Pacote consumido normalmente | Mantém a compra válida |
-| Pacote retirado normalmente | Mantém a compra válida |
-| Pacote excluído por erro de cadastro | Desconsidera a compra |
-| Pacote sem preço informado | Não possui compra vinculada |
-
-### Solução proposta, ainda não implementada
-
-Adicionar à tabela `compras_ingredientes` a coluna:
-
-`considerar_no_custo boolean NOT NULL DEFAULT true`
-
-Regras:
-
-- `true`: compra participa do cálculo.
-- `false`: compra permanece no histórico, mas não participa do cálculo.
-
-A operação de exclusão por erro deverá:
-
-1. Identificar a compra vinculada ao pacote por `unidade_estoque_id`.
-2. Marcar `considerar_no_custo = false`.
-3. Desativar o pacote no estoque.
-4. Preservar o histórico da compra.
-
-A operação deverá ser segura e atômica, preferencialmente por uma RPC específica, evitando que apenas uma das alterações seja concluída.
-
-A retirada normal deverá continuar apenas desativando o pacote, sem alterar a validade da compra.
-
-## 7. ESTADO ATUAL DA IMPLEMENTAÇÃO
-
-Arquivo `js/ingredientes.js`:
-
-- Cadastro de pacotes sem preço: implementado.
-- Registro de compra somente quando existe custo: implementado pela RPC.
-- Consulta de compras: implementada, mas ainda não inclui `created_at` nem `considerar_no_custo`.
-- Cálculo de custo: ainda utiliza a função `calcularCustoMedio()`, baseada em média ponderada.
-- Cabeçalho da tabela: ainda utiliza "Custo médio".
-- Exclusão de pacote: atualmente desativa a unidade com `ativo = false`.
-- Diferenciação entre retirada normal e exclusão por erro: ainda não implementada.
-- Edição de pacote: não altera o histórico nem o custo da compra.
-
-### Última etapa realizada
-
-Foi consultada a estrutura das chaves estrangeiras de `compras_ingredientes`.
-
-Resultado confirmou que `unidade_estoque_id` referencia `unidades_estoque.id` com `ON DELETE SET NULL`.
-
-Foi proposta a seguinte alteração SQL:
-
+Definição:
 ```sql
-ALTER TABLE public.compras_ingredientes
-ADD COLUMN considerar_no_custo boolean NOT NULL DEFAULT true;
+considerar_no_custo boolean NOT NULL DEFAULT true
 ```
 
-**IMPORTANTE: essa alteração ainda não foi confirmada como executada.**
+### Regra de cálculo do custo atual
 
-O próximo passo é aguardar a confirmação do usuário sobre a execução desse SQL. Não presumir que a coluna já existe.
+Não utilizar média ponderada.
 
-## 8. PRÓXIMAS TAREFAS
+O custo atual é determinado pela última compra válida:
 
-Ordem sugerida:
+`custo unitário = custo_total / quantidade_comprada`
 
-1. Confirmar a criação da coluna `considerar_no_custo`.
-2. Verificar se a coluna foi criada corretamente.
-3. Analisar as políticas RLS e permissões necessárias para atualizar compras.
-4. Criar uma operação segura no banco para retirada normal e exclusão por erro.
-5. Ajustar `js/ingredientes.js` para consultar `created_at` e `considerar_no_custo`.
-6. Substituir o cálculo de média ponderada pelo custo da última compra válida.
-7. Alterar o título da coluna de "Custo médio" para "Custo atual".
-8. Exibir "Não informado" quando não houver compra válida.
-9. Testar os diferentes cenários de cadastro, retirada e exclusão.
+Uma compra é válida quando:
+- Pertence ao ingrediente.
+- `custo_total` não é NULL.
+- `quantidade_comprada` é maior que zero.
+- `considerar_no_custo = true`.
+- Possui `created_at`.
 
-Não avançar para outras funcionalidades antes de validar essa implementação.
+As compras são ordenadas por `created_at DESC`.
 
-## 9. REGRAS OBRIGATÓRIAS PARA CONTINUAR O DESENVOLVIMENTO
+Se não houver compra válida, o custo deve aparecer como não informado.
 
-- Trabalhar uma etapa por vez.
-- Aguardar minha confirmação antes de avançar para a próxima etapa.
-- Não presumir que uma alteração foi executada.
-- Antes de modificar código, solicitar ou consultar a versão atual do arquivo.
-- Não inventar nomes de tabelas, colunas, funções ou relacionamentos.
-- Não modificar o banco sem explicar previamente o efeito da alteração.
-- Preservar os dados existentes e o histórico de compras.
-- Não reconstruir funcionalidades que já estão funcionando.
-- Preferir alterações pontuais aos arquivos existentes.
-- Ao fornecer código, indicar exatamente onde deve ser inserido ou substituído.
-- Ao fornecer SQL, explicar o que ele faz e quais dados afeta.
-- Após cada etapa, aguardar o resultado apresentado pelo usuário.
+### Decisão sobre exclusão de pacotes
 
-## 10. INSTRUÇÃO PARA O NOVO CHAT
+Existem duas operações distintas:
 
-Leia este contexto integralmente antes de propor alterações.
+**Retirar do estoque:**
+- Apenas altera `unidades_estoque.ativo` para `false`.
+- Mantém a compra válida no cálculo do custo.
+- Preserva o histórico.
 
-Estamos continuando o desenvolvimento do projeto ESTOQUE-COZINHA, não iniciando um projeto novo.
+**Excluir por erro de cadastro:**
+- Desativa o pacote.
+- Altera somente a compra vinculada àquele pacote para `considerar_no_custo = false`.
+- Mantém as demais compras válidas.
+- Preserva o histórico.
 
-A tarefa atual é implementar corretamente a regra de custo baseada na última compra válida, distinguindo retiradas normais de exclusões por erro de cadastro.
+A decisão foi explicitamente confirmada pelo usuário.
 
-Comece verificando comigo se a coluna `considerar_no_custo` já foi criada no Supabase. Não avance para alterações no JavaScript antes dessa confirmação.
+## 6. RPC de cadastro
+
+Já existe a função:
+
+`cadastrar_pacote_com_compra`
+
+Ela:
+- Obtém o usuário com `auth.uid()`.
+- Valida os dados.
+- Insere o pacote em `unidades_estoque`.
+- Quando o custo é informado, registra a compra vinculada ao pacote.
+- Quando o custo é NULL, não cria registro de compra.
+
+O cadastro de pacote sem preço já funciona.
+
+## 7. RPC de exclusão por erro
+
+Foi criada e validada a função:
+
+`public.excluir_pacote_por_erro(p_unidade_estoque_id uuid)`
+
+Características confirmadas:
+- `SECURITY INVOKER`.
+- `prosecdef = false`.
+- Recebe `p_unidade_estoque_id uuid`.
+- Verifica o usuário autenticado.
+- Verifica se o pacote está ativo e pertence ao usuário.
+- Invalida somente a compra vinculada ao pacote.
+- Desativa o pacote.
+- Mantém o histórico.
+
+A consulta de validação retornou:
+
+```json
+[
+  {
+    "proname": "excluir_pacote_por_erro",
+    "prosecdef": false,
+    "argumentos": "p_unidade_estoque_id uuid"
+  }
+]
+```
+
+## 8. Alterações recentes em js/ingredientes.js
+
+O usuário compartilhou o arquivo completo e aplicou as seguintes alterações:
+
+### Consulta de compras
+
+A consulta passou a incluir `considerar_no_custo`:
+
+```js
+.select("ingrediente_id, quantidade_comprada, custo_total, created_at, considerar_no_custo")
+```
+
+### Cálculo de custo atual
+
+A função `calcularCustoAtual(ingredienteId)` passou a exigir:
+
+```js
+compra.considerar_no_custo === true
+```
+
+Além das validações anteriores.
+
+### Função excluirUnidade
+
+A função oferece duas opções por meio de `prompt`:
+
+1. Retirar do estoque.
+2. Excluir por erro de cadastro.
+
+Foi corrigido o erro `usuario is not defined`, declarando:
+
+```js
+const usuario = window.usuarioAtual;
+
+if (!usuario) {
+    mostrarErro("Faça login novamente.");
+    return;
+}
+```
+
+### Resultado dos testes
+
+O usuário confirmou:
+
+- Correção de exclusão funcionando.
+- Retirada normal funcionando.
+- Exclusão por erro funcionando.
+- Custo atual considerando somente compras válidas.
+
+## 9. Exclusão de ingredientes — decisão pendente de implementação
+
+O usuário tentou excluir o ingrediente `Farinha de Trigo Integral`, mas o sistema bloqueou a operação:
+
+"Não é possível excluir 'Farinha de Trigo Integral'. Existem vínculos com: histórico de compras. O histórico será preservado."
+
+Foi investigada a estrutura das chaves estrangeiras.
+
+Resultado confirmado:
+
+| Tabela | Coluna | Regra |
+|---|---|---|
+| `compras_ingredientes` | `ingrediente_id` | NO ACTION |
+| `movimentacoes` | `ingrediente_id` | RESTRICT |
+| `producao_consumos` | `ingrediente_id` | RESTRICT |
+| `receita_ingredientes` | `ingrediente_id` | RESTRICT |
+| `unidades_estoque` | `ingrediente_id` | CASCADE |
+
+### Decisão do usuário
+
+O usuário escolheu **apenas inativar o ingrediente**, sem apagar os registros históricos.
+
+Comportamento desejado:
+- Ingrediente inativado desaparece da lista de ingredientes ativos.
+- Compras, movimentações, receitas e produções permanecem registradas.
+- Pacotes vinculados não são apagados.
+- Histórico continua disponível para consultas.
+
+### Estado atual
+
+Ainda NÃO foi verificado se `ingredientes` possui coluna `ativo`.
+
+A consulta proposta foi:
+
+```sql
+SELECT
+    column_name,
+    data_type,
+    is_nullable,
+    column_default
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND table_name = 'ingredientes'
+  AND column_name = 'ativo';
+```
+
+O usuário decidiu interromper esse processo e passar para outra funcionalidade.
+
+**Não executar essa alteração nem retomar a inativação automaticamente.** O usuário pediu para deixar esse processo para depois.
+
+## 10. Arquivo js/ingredientes.js
+
+A versão completa foi compartilhada na conversa anterior.
+
+Principais funções:
+- `carregarIngredientes()`
+- `cadastrarIngrediente()`
+- `cadastrarUnidade()`
+- `calcularCustoAtual()`
+- `renderizarTabela()`
+- `renderizarEmbalagens()`
+- `editarUnidade()`
+- `salvarEdicaoUnidade()`
+- `excluirUnidade()`
+- `excluirIngrediente()`
+- `abrirPacote()`
+- `verificarVinculosHistoricos()`
+
+A função `excluirIngrediente()` atualmente ainda tenta excluir definitivamente o ingrediente, depois de verificar vínculos históricos. A inativação ainda não foi implementada.
+
+## 11. Orientação para o próximo chat
+
+Continuar o desenvolvimento do projeto existente.
+
+Não reconstruir o sistema nem alterar funcionalidades já concluídas.
+
+O usuário iniciará outro processo e informará a próxima tarefa.
+
+Antes de começar:
+1. Ler este contexto.
+2. Identificar exatamente a nova solicitação.
+3. Trabalhar uma etapa por vez.
+4. Não retomar a inativação de ingredientes sem solicitação do usuário.

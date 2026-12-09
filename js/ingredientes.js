@@ -263,7 +263,7 @@ async function carregarIngredientes() {
 
     const { data: compras, error: erroCompras } = await supabaseClient
         .from("compras_ingredientes")
-        .select("ingrediente_id, quantidade_comprada, custo_total, created_at")
+        .select("ingrediente_id, quantidade_comprada, custo_total, created_at, considerar_no_custo")
         .eq("usuario_id", usuario.id)
         .order("created_at", { ascending: false });
 
@@ -449,6 +449,7 @@ function calcularCustoAtual(ingredienteId) {
 
         return (
             compra.ingrediente_id === ingredienteId &&
+            compra.considerar_no_custo === true &&
             compra.custo_total !== null &&
             compra.custo_total !== undefined &&
             Number.isFinite(quantidade) &&
@@ -869,42 +870,54 @@ async function excluirUnidade(idUnidade) {
         return;
     }
 
-    const resultado = localizarUnidade(idUnidade);
-
-    if (!resultado) {
-        mostrarErro("Pacote não encontrado.");
-        return;
-    }
-
-    const { ingrediente, unidade } = resultado;
-
-    const confirmar = confirm(
-        `Deseja retirar este pacote do estoque?\n\n` +
-        `Ingrediente: ${ingrediente.nome}\n` +
-        `Marca: ${unidade.marca || "-"}\n` +
-        `Quantidade: ${formatarQuantidade(unidade.quantidade)} ${ingrediente.unidade_base}\n\n` +
-        `O registro será desativado e deixará de contar no estoque.`
+    const opcao = prompt(
+        "Escolha uma opção:\n\n" +
+        "1 - Retirar do estoque (mantém a compra no custo)\n" +
+        "2 - Excluir por erro de cadastro (invalida a compra vinculada)\n\n" +
+        "Digite 1 ou 2:"
     );
 
-    if (!confirmar) return;
+    if (opcao === null) return;
 
-    const { error } = await supabaseClient
-        .from("unidades_estoque")
-        .update({ ativo: false })
-        .eq("id", idUnidade)
-        .eq("usuario_id", usuario.id);
-
-    if (error) {
-        console.error("Erro ao excluir pacote:", error);
-        mostrarErro("Não foi possível retirar o pacote do estoque.");
+    if (opcao !== "1" && opcao !== "2") {
+        alert("Opção inválida.");
         return;
     }
 
-    mostrarSucesso("Pacote retirado do estoque.");
-    await carregarIngredientes();
+    const mensagem = opcao === "1"
+        ? "Confirma a retirada deste pacote do estoque?"
+        : "Confirma a exclusão por erro de cadastro? A compra vinculada deixará de ser considerada no custo.";
 
-    const linha = document.getElementById(`linhaEmbalagens-${ingrediente.id}`);
-    if (linha) linha.style.display = "table-row";
+    if (!confirm(mensagem)) return;
+
+    let resultado;
+
+    if (opcao === "1") {
+        resultado = await supabaseClient
+            .from("unidades_estoque")
+            .update({ ativo: false })
+            .eq("id", idUnidade)
+            .eq("usuario_id", usuario.id);
+    } else {
+        resultado = await supabaseClient.rpc(
+            "excluir_pacote_por_erro",
+            { p_unidade_estoque_id: idUnidade }
+        );
+    }
+
+    if (resultado.error) {
+        console.error("Erro ao excluir pacote:", resultado.error);
+        alert("Erro ao realizar a operação: " + resultado.error.message);
+        return;
+    }
+
+    alert(
+        opcao === "1"
+            ? "Pacote retirado do estoque."
+            : "Pacote excluído por erro de cadastro."
+    );
+
+    await carregarIngredientes();
 }
 
 function editarIngrediente(id) {
