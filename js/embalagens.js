@@ -32,6 +32,8 @@ function renderizarEmbalagens() {
                         <option value="Caixas">Caixas</option>
                         <option value="Sacos e sacolas">Sacos e sacolas</option>
                         <option value="Potes">Potes</option>
+                        <option value="Folhas">Folhas</option>
+                        <option value="Fitas">Fitas</option>
                         <option value="Formas descartáveis">Formas descartáveis</option>
                         <option value="Papel e cartões">Papel e cartões</option>
                         <option value="Etiquetas">Etiquetas</option>
@@ -53,8 +55,6 @@ function renderizarEmbalagens() {
                         <option value="cx">Caixas</option>
                         <option value="rolo">Rolos</option>
                         <option value="m">Metros</option>
-                        <option value="f">Folhas</option>
-                        <option value="ft">Fitas</option>
                         <option value="kg">Quilogramas</option>
                     </select>
                 </div>
