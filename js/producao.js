@@ -297,6 +297,7 @@ function renderizarResultado(receitaId, quantidadeReceitas) {
     }
 }
 
+
 async function confirmarProducao(receitaId, quantidadeReceitas) {
     const confirmar = window.confirm(
         "Confirma a produção? Os ingredientes serão baixados do estoque."
@@ -304,11 +305,50 @@ async function confirmarProducao(receitaId, quantidadeReceitas) {
 
     if (!confirmar) return;
 
+    const botao = document.getElementById("btnConfirmarProducao");
+
+    if (botao) {
+        botao.disabled = true;
+        botao.textContent = "Registrando produção...";
+    }
+
+    const { data, error } = await supabaseClient.rpc(
+        "confirmar_producao_com_baixa",
+        {
+            p_receita_id: receitaId,
+            p_quantidade_receitas: quantidadeReceitas,
+            p_quantidade_produzida: null,
+            p_unidade_produzida: null,
+            p_observacoes: null
+        }
+    );
+
+    if (error) {
+        console.error("Erro ao confirmar produção:", error);
+
+        mostrarMensagem(
+            error.message || "Não foi possível confirmar a produção.",
+            "erro"
+        );
+
+        if (botao) {
+            botao.disabled = false;
+            botao.textContent = "Confirmar produção e baixar estoque";
+        }
+
+        return;
+    }
+
+    document.getElementById("resultadoProducao").innerHTML = "";
+
+    await carregarDados();
+
     mostrarMensagem(
-        "A baixa automática ainda depende da função transacional do banco. Nenhum estoque foi alterado.",
-        "erro"
+        "Produção registrada e estoque atualizado com sucesso.",
+        "sucesso"
     );
 }
+
 
 async function carregarHistorico() {
     const container = document.getElementById("historicoProducao");

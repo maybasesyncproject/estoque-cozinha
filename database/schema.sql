@@ -273,7 +273,7 @@ CREATE TABLE public.utensilios (
     largura numeric,
     altura numeric,
     numero_cavidades integer,
-    capacidade numeric,
+    codigo text,
     unidade_capacidade text,
     localizacao text,
     observacoes text,
