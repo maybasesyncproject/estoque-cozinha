@@ -204,6 +204,10 @@ function renderizarResultado(receitaId, quantidadeReceitas) {
     const receita = receitasDisponiveis.find(
         item => item.id === receitaId
     );
+    const producaoEstimada =
+        Number(receita?.rendimento_quantidade || 0) * quantidadeReceitas;
+
+    const unidadeEstimada = receita?.rendimento_unidade || "";
 
     const todosSuficientes = producaoCalculada.every(
         item => item.suficiente
@@ -222,7 +226,11 @@ function renderizarResultado(receitaId, quantidadeReceitas) {
                 <strong>Quantidade de receitas:</strong>
                 ${formatarQuantidade(quantidadeReceitas)}
             </p>
-
+            <p>
+                <strong>Produção estimada:</strong>
+                ${formatarQuantidade(producaoEstimada)}
+                ${escaparHTML(unidadeEstimada)}
+            </p>
             <div class="separador"></div>
 
             <div class="tabela-container">
@@ -253,9 +261,9 @@ function renderizarResultado(receitaId, quantidadeReceitas) {
 
                                 <td>
                                     ${item.suficiente
-                                        ? `<span class="status status-normal">Estoque suficiente</span>`
-                                        : `<span class="status status-critico">Estoque insuficiente</span>`
-                                    }
+            ? `<span class="status status-normal">Estoque suficiente</span>`
+            : `<span class="status status-critico">Estoque insuficiente</span>`
+        }
                                 </td>
                             </tr>
                         `).join("")}
@@ -266,7 +274,7 @@ function renderizarResultado(receitaId, quantidadeReceitas) {
             <div class="separador"></div>
 
             ${todosSuficientes
-                ? `
+            ? `
                     <p class="texto-sucesso">
                         Todos os ingredientes possuem estoque suficiente.
                     </p>
@@ -278,13 +286,13 @@ function renderizarResultado(receitaId, quantidadeReceitas) {
                         </button>
                     </div>
                 `
-                : `
+            : `
                     <p class="texto-erro">
                         Não é possível confirmar esta produção:
                         existem ingredientes com estoque insuficiente.
                     </p>
                 `
-            }
+        }
         </div>
     `;
 
@@ -311,14 +319,22 @@ async function confirmarProducao(receitaId, quantidadeReceitas) {
         botao.disabled = true;
         botao.textContent = "Registrando produção...";
     }
+    const receita = receitasDisponiveis.find(
+        item => item.id === receitaId
+    );
+
+    const quantidadeProduzida =
+        Number(receita?.rendimento_quantidade || 0) * quantidadeReceitas;
+
+    const unidadeProduzida = receita?.rendimento_unidade || null;
 
     const { data, error } = await supabaseClient.rpc(
         "confirmar_producao_com_baixa",
         {
             p_receita_id: receitaId,
             p_quantidade_receitas: quantidadeReceitas,
-            p_quantidade_produzida: null,
-            p_unidade_produzida: null,
+            p_quantidade_produzida: quantidadeProduzida,
+            p_unidade_produzida: unidadeProduzida,
             p_observacoes: null
         }
     );
@@ -394,7 +410,7 @@ async function carregarHistorico() {
                         <th>Data</th>
                         <th>Receita</th>
                         <th>Receitas utilizadas</th>
-                        <th>Produção obtida</th>
+                        <th>Produção estimada</th>
                         <th>Status</th>
                     </tr>
                 </thead>
