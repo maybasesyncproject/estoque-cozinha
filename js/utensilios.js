@@ -90,9 +90,9 @@ function renderizarUtensilios() {
                 </div>
 
                 <div class="campo">
-                    <label>Capacidade</label>
-                    <input type="number" id="capacidadeUtensilio"
-                        min="0" step="any">
+                    <label>Código</label>
+                    <input type="text" id="codigoUtensilio"
+                        placeholder="Ex.: UT001">
                 </div>
 
                 <div class="campo">
@@ -209,7 +209,7 @@ async function salvarUtensilio(evento) {
         largura: obterNumero("larguraUtensilio"),
         altura: obterNumero("alturaUtensilio"),
         numero_cavidades: obterInteiro("cavidadesUtensilio"),
-        capacidade: obterNumero("capacidadeUtensilio"),
+        codigo: document.getElementById("codigoUtensilio").value.trim() || null,
         unidade_capacidade:
             document.getElementById("unidadeCapacidadeUtensilio").value || null,
         localizacao:
@@ -276,7 +276,7 @@ function editarUtensilio(id) {
     document.getElementById("larguraUtensilio").value = item.largura ?? "";
     document.getElementById("alturaUtensilio").value = item.altura ?? "";
     document.getElementById("cavidadesUtensilio").value = item.numero_cavidades ?? "";
-    document.getElementById("capacidadeUtensilio").value = item.capacidade ?? "";
+    document.getElementById("codigoUtensilio").value = item.codigo ?? "";
     document.getElementById("unidadeCapacidadeUtensilio").value =
         item.unidade_capacidade || "";
     document.getElementById("localizacaoUtensilio").value =
@@ -408,7 +408,7 @@ function renderizarTabela() {
                         <th>Quantidade</th>
                         <th>Dimensões</th>
                         <th>Cavidades</th>
-                        <th>Capacidade</th>
+                        <th>Código</th>
                         <th>Localização</th>
                         <th>Observações</th>
                         <th>Ações</th>
@@ -425,12 +425,7 @@ function renderizarTabela() {
                             <td>${formatarQuantidade(item.quantidade)}</td>
                             <td>${formatarDimensoes(item)}</td>
                             <td>${item.numero_cavidades ?? "-"}</td>
-                            <td>
-                                ${item.capacidade == null
-                                    ? "-"
-                                    : formatarQuantidade(item.capacidade) +
-                                      " " + escaparHTML(item.unidade_capacidade || "")
-                                }
+                            <td>${item.codigo == null ? "-" : escaparHTML(item.codigo)}</td>
                             </td>
                             <td>${escaparHTML(item.localizacao || "-")}</td>
                             <td>${escaparHTML(item.observacoes || "-")}</td>
