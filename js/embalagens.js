@@ -53,6 +53,8 @@ function renderizarEmbalagens() {
                         <option value="cx">Caixas</option>
                         <option value="rolo">Rolos</option>
                         <option value="m">Metros</option>
+                        <option value="f">Folhas</option>
+                        <option value="ft">Fitas</option>
                         <option value="kg">Quilogramas</option>
                     </select>
                 </div>
