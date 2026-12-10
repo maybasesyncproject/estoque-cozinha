@@ -410,6 +410,7 @@ function renderizarTabela() {
                         <th>Cavidades</th>
                         <th>Capacidade</th>
                         <th>Localização</th>
+                        <th>Observações</th>
                         <th>Ações</th>
                     </tr>
                 </thead>
@@ -432,6 +433,7 @@ function renderizarTabela() {
                                 }
                             </td>
                             <td>${escaparHTML(item.localizacao || "-")}</td>
+                            <td>${escaparHTML(item.observacoes || "-")}</td>
                             <td>
                                 <div class="acoes">
                                     <button type="button"
