@@ -426,7 +426,6 @@ function renderizarTabela() {
                             <td>${formatarDimensoes(item)}</td>
                             <td>${item.numero_cavidades ?? "-"}</td>
                             <td>${item.codigo == null ? "-" : escaparHTML(item.codigo)}</td>
-                            </td>
                             <td>${escaparHTML(item.localizacao || "-")}</td>
                             <td>${escaparHTML(item.observacoes || "-")}</td>
                             <td>
