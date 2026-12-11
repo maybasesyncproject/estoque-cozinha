@@ -624,3 +624,429 @@ tbody tr:last-child td {
         grid-template-columns: 1fr;
     }
 }
+
+/* ========================================
+   TABELA DE UTENSÍLIOS
+======================================== */
+
+#conteudoUtensilios table {
+    table-layout: fixed;
+    width: 100%;
+    font-size: 12px;
+}
+
+#conteudoUtensilios th,
+#conteudoUtensilios td {
+    padding: 9px 7px;
+    white-space: normal;
+    overflow-wrap: break-word;
+    vertical-align: middle;
+}
+
+#conteudoUtensilios td:last-child {
+    min-width: 115px;
+}
+
+#conteudoUtensilios td:last-child .btn {
+    padding: 7px 9px;
+    font-size: 11px;
+    margin: 2px;
+}
+
+
+.grade-calendario {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0;
+    border-top: 1px solid #dadce0;
+    border-left: 1px solid #dadce0;
+    margin-top: 15px;
+}
+
+.cabecalho-dia {
+    text-align: center;
+    padding: 12px 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #5f6368;
+    border-right: 1px solid #dadce0;
+    border-bottom: 1px solid #dadce0;
+}
+
+.dia-calendario {
+    min-height: 125px;
+    padding: 5px;
+    background: var(--cor-painel, #fff);
+    border-right: 1px solid #dadce0;
+    border-bottom: 1px solid #dadce0;
+    border-radius: 0;
+    transition: background 0.15s;
+}
+
+.dia-calendario:hover {
+    background: #f8f9fa;
+}
+
+.botao-dia {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin: 2px auto 6px;
+    display: block;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #3c4043;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.botao-dia:hover {
+    background: #e8eaed;
+}
+
+.dia-hoje .botao-dia {
+    background: #1a73e8;
+    color: white;
+}
+
+.dia-outro-mes {
+    background: #f8f9fa;
+}
+
+.dia-outro-mes .botao-dia {
+    color: #9aa0a6;
+}
+
+.item-agenda {
+    margin: 3px 0;
+    padding: 4px 7px;
+    border-radius: 4px;
+    background: #d2e3fc;
+    color: #174ea6;
+    font-size: 12px;
+    line-height: 1.4;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.item-agenda strong {
+    font-weight: 600;
+}
+
+@media (max-width: 800px) {
+    .dia-calendario {
+        min-height: 90px;
+    }
+
+    .cabecalho-dia {
+        font-size: 11px;
+    }
+}
+
+
+/* QUADROS DOS DIAS */
+.dia-calendario {
+    min-height: 135px;
+    padding: 8px;
+    background: #ffffff;
+    border-right: 1px solid #dadce0;
+    border-bottom: 1px solid #dadce0;
+    border-radius: 0;
+    transition: background 0.2s;
+}
+
+.dia-calendario:hover {
+    background: #fef9e8;
+}
+
+/* DIA ATUAL: QUADRO INTEIRO COLORIDO */
+.dia-calendario.dia-hoje {
+    background: #fef9e8;
+    border: 1px solid #faa8a8;
+}
+
+.dia-calendario.dia-hoje:hover {
+    background: #fef9e8;
+}
+
+/* NÚMERO DO DIA */
+.botao-dia {
+    width: auto;
+    height: auto;
+    min-width: 32px;
+    padding: 6px 9px;
+    margin: 0 0 8px 0;
+    display: inline-block;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: #3c4043;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.botao-dia:hover {
+    background: #dadce0;
+}
+
+/* NÚMERO DO DIA ATUAL */
+.dia-hoje .botao-dia {
+    background: #e8661a;
+    color: #ffffff;
+    border-radius: 4px;
+}
+
+/* DIAS DE OUTROS MESES */
+.dia-outro-mes {
+    background: #f8f9fa;
+}
+
+.dia-outro-mes .botao-dia {
+    color: #9aa0a6;
+}
+
+/* EVENTOS */
+.item-agenda {
+    margin: 4px 0;
+    padding: 6px 8px;
+    border-radius: 5px;
+    background: #d2e3fc;
+    color: #174ea6;
+    font-size: 12px;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+/* NAVEGAÇÃO DOS MESES */
+#btnSemanaAnterior,
+#btnSemanaAtual,
+#btnProximaSemana {
+    padding: 10px 18px;
+    border: 1px solid #dadce0;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #3c4043;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s;
+}
+
+#btnSemanaAnterior:hover,
+#btnSemanaAtual:hover,
+#btnProximaSemana:hover {
+    background: #f1f3f4;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+
+/* FORMULÁRIO DE ENCOMENDAS */
+
+.form-encomenda {
+    margin-top: 20px;
+}
+
+.grade-form-encomenda {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.campo-encomenda {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.campo-encomenda label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #444;
+}
+
+.campo-encomenda input,
+.campo-encomenda select,
+.campo-encomenda textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 12px;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    background: #fff;
+    color: #333;
+    font-size: 14px;
+    outline: none;
+}
+
+.campo-encomenda input:focus,
+.campo-encomenda select:focus,
+.campo-encomenda textarea:focus {
+    border-color: #d97706;
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.12);
+}
+
+.campo-observacoes {
+    grid-column: 1 / -1;
+}
+
+.campo-encomenda textarea {
+    resize: vertical;
+}
+
+.acoes-form-encomenda {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid #eee;
+}
+
+.acoes-form-encomenda button {
+    padding: 11px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.acoes-form-encomenda button[type="submit"] {
+    background: #d97706;
+    color: white;
+}
+
+.acoes-form-encomenda button[type="button"] {
+    background: #eee;
+    color: #444;
+}
+
+.acoes-form-encomenda button:hover {
+    opacity: 0.85;
+}
+
+@media (max-width: 800px) {
+    .grade-form-encomenda {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 500px) {
+    .grade-form-encomenda {
+        grid-template-columns: 1fr;
+    }
+
+    .campo-observacoes {
+        grid-column: auto;
+    }
+}
+
+
+.secao-produtos-encomenda {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid #eee;
+}
+
+.cabecalho-produtos {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.cabecalho-produtos h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.cabecalho-produtos p {
+    margin: 5px 0 0;
+    font-size: 13px;
+    color: #777;
+}
+
+#btnAdicionarProduto {
+    padding: 10px 15px;
+    border: none;
+    border-radius: 6px;
+    background: #d97706;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.linha-produto {
+    display: grid;
+    grid-template-columns: 2fr 0.8fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    padding: 15px;
+    margin-bottom: 12px;
+    border: 1px solid #e5e5e5;
+    border-radius: 7px;
+    background: #fafafa;
+}
+
+.campo-produto {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.campo-produto label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #555;
+}
+
+.campo-produto input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.btn-remover-produto {
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background: #fee2e2;
+    color: #b91c1c;
+    cursor: pointer;
+}
+
+.resumo-produtos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 25px;
+    padding: 16px;
+    margin-top: 15px;
+    border-radius: 7px;
+    background: #f5f5f5;
+    font-size: 13px;
+}
+
+.resumo-produtos strong {
+    display: block;
+    margin-top: 5px;
+    font-size: 16px;
+}
+
+@media (max-width: 800px) {
+    .linha-produto {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 500px) {
+    .linha-produto {
+        grid-template-columns: 1fr;
+    }
+}

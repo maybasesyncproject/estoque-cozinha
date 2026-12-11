@@ -1,191 +1,118 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>Estoque Cozinha</title>
 
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css" />
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
+  </head>
 
-<body>
-
+  <body>
     <!-- LOGIN -->
     <div id="telaLogin">
+      <div class="login-container">
+        <h1>Estoque Cozinha</h1>
+        <p>Controle de estoque e produção</p>
 
-        <div class="login-container">
+        <form id="formLogin">
+          <label>E-mail</label>
+          <input type="email" id="email" required />
 
-            <h1>Estoque Cozinha</h1>
-            <p>Controle de estoque e produção</p>
+          <label>Senha</label>
+          <input type="password" id="senha" required />
 
-            <form id="formLogin">
+          <button type="submit">Entrar</button>
 
-                <label>E-mail</label>
-                <input
-                    type="email"
-                    id="email"
-                    required
-                >
-
-                <label>Senha</label>
-                <input
-                    type="password"
-                    id="senha"
-                    required
-                >
-
-                <button type="submit">
-                    Entrar
-                </button>
-
-                <p id="mensagemLogin"></p>
-
-            </form>
-
-        </div>
-
+          <p id="mensagemLogin"></p>
+        </form>
+      </div>
     </div>
-
 
     <!-- SISTEMA -->
     <div id="sistema" class="oculto">
+      <aside class="sidebar">
+        <div class="logo">
+          <h2>ESTOQUE</h2>
+          <span>COZINHA</span>
+        </div>
 
-        <aside class="sidebar">
+        <nav id="menuPrincipal">
+          <button data-aba="inicio" class="ativo">Visão geral</button>
 
-            <div class="logo">
-                <h2>ESTOQUE</h2>
-                <span>COZINHA</span>
-            </div>
+          <button data-aba="ingredientes">Ingredientes</button>
 
-            <nav id="menuPrincipal">
+          <button data-aba="embalagens">Embalagens</button>
 
-                <button data-aba="inicio" class="ativo">
-                    Visão geral
-                </button>
+          <button data-aba="utensilios">Utensílios</button>
 
-                <button data-aba="ingredientes">
-                    Ingredientes
-                </button>
+          <button data-aba="receitas">Receitas</button>
 
-                <button data-aba="embalagens">
-                    Embalagens
-                </button>
+          <button data-aba="producao">Produção</button>
 
-                <button data-aba="utensilios">
-                    Utensílios
-                </button>
+          <button data-aba="movimentacoes">Movimentações</button>
 
-                <button data-aba="receitas">
-                    Receitas
-                </button>
+          <button data-aba="relatorios">Relatórios</button>
+          <button data-aba="agenda">Agenda</button>
+        </nav>
 
-                <button data-aba="producao">
-                    Produção
-                </button>
+        <button id="btnSair" class="btn-sair">Sair</button>
+      </aside>
 
-                <button data-aba="movimentacoes">
-                    Movimentações
-                </button>
+      <main class="conteudo-principal">
+        <header class="cabecalho">
+          <div>
+            <span>CONTROLE DE ESTOQUE</span>
+            <h1 id="tituloPagina">Visão geral</h1>
+          </div>
 
-                <button data-aba="relatorios">
-                    Relatórios
-                </button>
+          <div id="usuarioLogado"></div>
+        </header>
 
-            </nav>
+        <div id="mensagemSistema"></div>
 
-            <button id="btnSair" class="btn-sair">
-                Sair
-            </button>
+        <!-- ÁREAS DAS ABAS -->
 
-        </aside>
+        <section id="aba-inicio" class="conteudo-aba">
+          <div id="dashboard"></div>
+        </section>
 
+        <section id="aba-ingredientes" class="conteudo-aba oculto">
+          <div id="conteudoIngredientes"></div>
+        </section>
 
-        <main class="conteudo-principal">
+        <section id="aba-embalagens" class="conteudo-aba oculto">
+          <div id="conteudoEmbalagens"></div>
+        </section>
 
-            <header class="cabecalho">
+        <section id="aba-utensilios" class="conteudo-aba oculto">
+          <div id="conteudoUtensilios"></div>
+        </section>
 
-                <div>
-                    <span>CONTROLE DE ESTOQUE</span>
-                    <h1 id="tituloPagina">
-                        Visão geral
-                    </h1>
-                </div>
+        <section id="aba-receitas" class="conteudo-aba oculto">
+          <div id="conteudoReceitas"></div>
+        </section>
 
-                <div id="usuarioLogado"></div>
+        <section id="aba-producao" class="conteudo-aba oculto">
+          <div id="conteudoProducao"></div>
+        </section>
 
-            </header>
+        <section id="aba-movimentacoes" class="conteudo-aba oculto">
+          <div id="conteudoMovimentacoes"></div>
+        </section>
 
-
-            <div id="mensagemSistema"></div>
-
-
-            <!-- ÁREAS DAS ABAS -->
-
-            <section id="aba-inicio" class="conteudo-aba">
-
-                <div id="dashboard"></div>
-
-            </section>
-
-
-            <section id="aba-ingredientes" class="conteudo-aba oculto">
-
-                <div id="conteudoIngredientes"></div>
-
-            </section>
-
-
-            <section id="aba-embalagens" class="conteudo-aba oculto">
-
-                <div id="conteudoEmbalagens"></div>
-
-            </section>
-
-
-            <section id="aba-utensilios" class="conteudo-aba oculto">
-
-                <div id="conteudoUtensilios"></div>
-
-            </section>
-
-
-            <section id="aba-receitas" class="conteudo-aba oculto">
-
-                <div id="conteudoReceitas"></div>
-
-            </section>
-
-
-            <section id="aba-producao" class="conteudo-aba oculto">
-
-                <div id="conteudoProducao"></div>
-
-            </section>
-
-
-            <section id="aba-movimentacoes" class="conteudo-aba oculto">
-
-                <div id="conteudoMovimentacoes"></div>
-
-            </section>
-
-
-            <section id="aba-relatorios" class="conteudo-aba oculto">
-
-                <div id="conteudoRelatorios"></div>
-
-            </section>
-
-        </main>
-
+        <section id="aba-relatorios" class="conteudo-aba oculto">
+          <div id="conteudoRelatorios"></div>
+        </section>
+        <section id="aba-agenda" class="conteudo-aba oculto">
+          <div id="conteudoAgenda"></div>
+        </section>
+      </main>
     </div>
 
-
     <script type="module" src="js/app.js"></script>
-
-</body>
+  </body>
 </html>

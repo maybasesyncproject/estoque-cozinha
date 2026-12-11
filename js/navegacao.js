@@ -7,7 +7,8 @@ const titulosAbas = {
     receitas: "Receitas",
     producao: "Produção",
     movimentacoes: "Movimentações",
-    relatorios: "Relatórios"
+    relatorios: "Relatórios",
+    agenda: "Agenda",
 };
 
 export function configurarNavegacao() {

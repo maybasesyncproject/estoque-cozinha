@@ -11,6 +11,7 @@ import { iniciarReceitas } from "./receitas.js";
 import { iniciarProducao } from "./producao.js";
 import { iniciarMovimentacoes } from "./movimentacoes.js";
 import { iniciarRelatorios } from "./relatorios.js";
+import { iniciarAgenda } from "./agenda.js";
 
 let sistemaInicializado = false;
 
@@ -52,7 +53,8 @@ async function iniciarAplicacao() {
             iniciarReceitas(),
             iniciarProducao(),
             iniciarMovimentacoes(),
-            iniciarRelatorios()
+            iniciarRelatorios(),
+            iniciarAgenda()
         ]);
 
         await iniciarDashboard();
