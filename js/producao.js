@@ -5,6 +5,7 @@ let receitasDisponiveis = [];
 let ingredientesDaReceita = [];
 let unidadesEstoque = [];
 let producaoCalculada = [];
+let comprasCarregadas = [];
 
 export async function iniciarProducao() {
     renderizarProducao();
@@ -64,7 +65,7 @@ async function carregarDados() {
 
     if (!usuario) return;
 
-    const [resultadoReceitas, resultadoUnidades] = await Promise.all([
+    const [resultadoReceitas, resultadoUnidades, resultadoCompras] = await Promise.all([
         supabaseClient
             .from("receitas")
             .select("*")
@@ -89,7 +90,13 @@ async function carregarDados() {
             `)
             .eq("usuario_id", usuario.id)
             .eq("ativo", true)
-            .order("created_at")
+            .order("created_at"),
+
+        supabaseClient
+            .from("compras_ingredientes")
+            .select("ingrediente_id, quantidade_comprada, custo_total, created_at, considerar_no_custo")
+            .eq("usuario_id", usuario.id)
+            .order("created_at", { ascending: false })
     ]);
 
     if (resultadoReceitas.error) {
@@ -104,11 +111,31 @@ async function carregarDados() {
         return;
     }
 
+    if (resultadoCompras.error) {
+        console.error("Erro ao carregar compras:", resultadoCompras.error);
+        mostrarMensagem("Não foi possível carregar o histórico de compras.", "erro");
+        return;
+    }
+
     receitasDisponiveis = resultadoReceitas.data || [];
     unidadesEstoque = resultadoUnidades.data || [];
+    comprasCarregadas = resultadoCompras.data || [];
 
     atualizarSelecaoReceitas();
     await carregarHistorico();
+}
+
+function calcularCustoUnitario(ingredienteId) {
+    const compra = comprasCarregadas.find(compra =>
+        compra.ingrediente_id === ingredienteId &&
+        compra.considerar_no_custo === true &&
+        Number(compra.quantidade_comprada) > 0 &&
+        Number(compra.custo_total) > 0
+    );
+
+    if (!compra) return null;
+
+    return Number(compra.custo_total) / Number(compra.quantidade_comprada);
 }
 
 function atualizarSelecaoReceitas() {
@@ -182,6 +209,11 @@ async function calcularProducao(evento) {
             (soma, unidade) => soma + Number(unidade.quantidade || 0),
             0
         );
+        const custoUnitario = calcularCustoUnitario(item.ingrediente_id);
+
+        const custoEstimado = custoUnitario !== null
+            ? custoUnitario * quantidadeNecessaria
+            : null;
 
         return {
             ingredienteId: item.ingrediente_id,
@@ -191,6 +223,8 @@ async function calcularProducao(evento) {
             quantidadeNecessaria,
             estoqueTotal,
             unidades,
+            custoUnitario,
+            custoEstimado,
             suficiente: estoqueTotal >= quantidadeNecessaria
         };
     });
@@ -212,6 +246,16 @@ function renderizarResultado(receitaId, quantidadeReceitas) {
     const todosSuficientes = producaoCalculada.every(
         item => item.suficiente
     );
+    const custoTotalCompleto = producaoCalculada.every(
+        item => item.custoEstimado !== null
+    );
+
+    const custoTotalEstimado = custoTotalCompleto
+        ? producaoCalculada.reduce(
+            (total, item) => total + item.custoEstimado,
+            0
+        )
+        : null;
 
     container.innerHTML = `
         <div class="painel">
@@ -231,6 +275,16 @@ function renderizarResultado(receitaId, quantidadeReceitas) {
                 ${formatarQuantidade(producaoEstimada)}
                 ${escaparHTML(unidadeEstimada)}
             </p>
+            <p>
+                <strong>Custo total estimado:</strong>
+                ${custoTotalEstimado !== null
+            ? `R$ ${custoTotalEstimado.toLocaleString("pt-BR", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            })}`
+            : "Custo incompleto — existem ingredientes sem custo cadastrado."
+        }
+            </p>
             <div class="separador"></div>
 
             <div class="tabela-container">
@@ -241,6 +295,7 @@ function renderizarResultado(receitaId, quantidadeReceitas) {
                             <th>Quantidade necessária</th>
                             <th>Estoque disponível</th>
                             <th>Situação</th>
+                            <th>Custo estimado</th>
                         </tr>
                     </thead>
 
@@ -261,9 +316,17 @@ function renderizarResultado(receitaId, quantidadeReceitas) {
 
                                 <td>
                                     ${item.suficiente
-            ? `<span class="status status-normal">Estoque suficiente</span>`
-            : `<span class="status status-critico">Estoque insuficiente</span>`
-        }
+                ? `<span class="status status-normal">Estoque suficiente</span>`
+                : `<span class="status status-critico">Estoque insuficiente</span>`}
+                                </td>
+                                <td>
+                                    ${item.custoEstimado !== null
+                ? `R$ ${item.custoEstimado.toLocaleString("pt-BR", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                })}`
+                : "Custo não disponível"
+            }
                                 </td>
                             </tr>
                         `).join("")}
@@ -328,6 +391,17 @@ async function confirmarProducao(receitaId, quantidadeReceitas) {
 
     const unidadeProduzida = receita?.rendimento_unidade || null;
 
+    const custoTotalCompleto = producaoCalculada.every(
+        item => item.custoEstimado !== null
+    );
+
+    const custoTotal = custoTotalCompleto
+        ? producaoCalculada.reduce(
+            (total, item) => total + item.custoEstimado,
+            0
+        )
+        : null;
+
     const { data, error } = await supabaseClient.rpc(
         "confirmar_producao_com_baixa",
         {
@@ -335,6 +409,7 @@ async function confirmarProducao(receitaId, quantidadeReceitas) {
             p_quantidade_receitas: quantidadeReceitas,
             p_quantidade_produzida: quantidadeProduzida,
             p_unidade_produzida: unidadeProduzida,
+            p_custo_total: custoTotal,
             p_observacoes: null
         }
     );
@@ -380,6 +455,7 @@ async function carregarHistorico() {
             unidade_produzida,
             data_producao,
             status,
+            custo_total,
             receitas (
                 nome
             )
@@ -411,7 +487,9 @@ async function carregarHistorico() {
                         <th>Receita</th>
                         <th>Receitas utilizadas</th>
                         <th>Produção estimada</th>
+                        <th>Custo total</th>
                         <th>Status</th>
+                        <th>Ações</th>
                     </tr>
                 </thead>
 
@@ -425,13 +503,79 @@ async function carregarHistorico() {
                                 ${formatarQuantidade(item.quantidade_produzida)}
                                 ${escaparHTML(item.unidade_produzida || "")}
                             </td>
+                            <td>
+                                ${item.custo_total !== null
+                                    ? `R$ ${Number(item.custo_total).toLocaleString("pt-BR", {
+                                        minimumFractionDigits: 2,
+                                        maximumFractionDigits: 2
+                                    })}`
+                                    : "Não registrado"
+                                }
+                            </td>
                             <td>${escaparHTML(item.status || "-")}</td>
+                            <td>
+                                ${item.status === "confirmada"
+                                    ? `<button
+                                        class="btn btn-perigo"
+                                        data-desfazer-producao="${escaparHTML(item.id)}">
+                                        Desfazer produção
+                                    </button>`
+                                    : "-"
+                                }
+                            </td>
                         </tr>
                     `).join("")}
                 </tbody>
             </table>
         </div>
     `;
+
+    container.querySelectorAll("[data-desfazer-producao]")
+        .forEach(botao => {
+            botao.addEventListener("click", () => {
+                desfazerProducao(botao.dataset.desfazerProducao, botao);
+            });
+        });
+}
+
+async function desfazerProducao(producaoId, botao) {
+    const confirmar = window.confirm(
+        "Deseja realmente desfazer esta produção?\n\n" +
+        "As quantidades consumidas serão devolvidas aos pacotes originais. " +
+        "O histórico será preservado."
+    );
+
+    if (!confirmar) return;
+
+    botao.disabled = true;
+    botao.textContent = "Desfazendo...";
+
+    const { error } = await supabaseClient.rpc(
+        "desfazer_producao",
+        {
+            p_producao_id: producaoId
+        }
+    );
+
+    if (error) {
+        console.error("Erro ao desfazer produção:", error);
+
+        mostrarMensagem(
+            error.message || "Não foi possível desfazer a produção.",
+            "erro"
+        );
+
+        botao.disabled = false;
+        botao.textContent = "Desfazer produção";
+        return;
+    }
+
+    await carregarDados();
+
+    mostrarMensagem(
+        "Produção desfeita. Estoque devolvido aos pacotes originais.",
+        "sucesso"
+    );
 }
 
 function formatarQuantidade(valor) {
