@@ -1,102 +1,101 @@
 # CONTEXTO DO PROJETO — ESTOQUE-COZINHA
-**Atualizado em 10/12/2026**
 
-## 1. Projeto
-Sistema web de controle de estoque e produção de cozinha/confeitaria.
+Estou desenvolvendo o sistema **ESTOQUE-COZINHA**, no GitHub (`maybasesyncproject/estoque-cozinha`, branch `main`).
 
-- GitHub: https://github.com/maybasesyncproject/estoque-cozinha
-- Branch: `main`
-- Tecnologias: HTML, CSS, JavaScript modular e Supabase (banco e autenticação).
-- Desenvolvimento no VS Code.
+## 1. Tecnologias
+- HTML, CSS e JavaScript modular.
+- Supabase para banco de dados e autenticação.
+- Desenvolvimento pelo VS Code.
 
-## 2. INSTRUÇÕES IMPORTANTES PARA CONTINUAR
+## 2. Estrutura JavaScript
+Arquivos principais:
+- `app.js`
+- `auth.js`
+- `supabase.js`
+- `ingredientes.js`
+- `embalagens.js`
+- `utensilios.js`
+- `movimentacoes.js`
+- `producao.js`
+- `receitas.js`
+- `relatorios.js`
+- `navegacao.js`
+- `agenda.js`
 
-**ECONOMIZAR A JANELA DE CONTEXTO: ela está sendo consumida muito rapidamente.**
+## 3. Funcionalidades implementadas
+
+### Estoque de ingredientes
+- Cadastro de ingredientes sem duplicação por nome.
+- Controle individual de pacotes e potes.
+- Situação aberto/fechado.
+- Armazenamento: ambiente, geladeira ou freezer.
+- Localização, validade, data de abertura e observações.
+- Consulta de quantidades consolidadas por ingrediente.
+- Histórico de movimentações.
+
+### Utensílios
+- Cadastro, edição e exclusão física de registros.
+
+### Receitas
+- Cadastro e gerenciamento de receitas.
+- Associação de ingredientes e quantidades.
+- Cálculo de custos com base nas compras válidas.
+
+### Produção
+- Seleção de receitas cadastradas.
+- Cálculo de quantidade produzida e custos.
+- Baixa automática de estoque.
+- Registro de movimentações.
+- Histórico de produção com custo total.
+
+### Agenda de encomendas
+Implementada e testada:
+- Cadastro de encomendas.
+- Exibição no calendário.
+- Visualização dos detalhes.
+- Edição de encomendas e respectivos produtos.
+- Exclusão de encomendas.
+- Exclusão automática dos itens vinculados via `ON DELETE CASCADE`.
+- Controle de cliente, telefone, data, horário, entrega, status, sinal, valor total e observações.
+- Produtos com quantidade, custo estimado e valor cobrado.
+
+## 4. Banco de dados — informações importantes
+
+Tabelas utilizadas na agenda:
+- `encomendas`
+- `encomenda_itens`
+
+Relacionamentos:
+- `encomenda_itens.encomenda_id` referencia `encomendas.id` com `ON DELETE CASCADE`.
+- `encomenda_itens.receita_id` referencia `receitas.id` com `ON DELETE SET NULL`.
+
+A tabela `producoes` possui o campo `custo_total`.
+
+Outras informações:
+- O sistema utiliza `usuario_id` para relacionar os registros ao usuário autenticado.
+- Existem políticas RLS para restringir o acesso aos próprios registros.
+- Não presumir colunas, tabelas, funções RPC ou relacionamentos sem verificar o banco ou o código.
+
+## 5. Regras para continuar o desenvolvimento
+
+1. Primeiro, analise os arquivos atuais antes de propor alterações.
+2. Não presuma que o código está igual a versões anteriores.
+3. Faça alterações pequenas e específicas.
+4. Informe exatamente qual trecho deve ser localizado e substituído.
+5. Quando necessário, envie a função completa para substituição.
+6. Preserve funcionalidades que já estão funcionando.
+7. Não altere tabelas ou estruturas do banco sem necessidade comprovada.
+8. Não invente nomes de campos, funções ou relacionamentos.
+9. Não modifique outras funcionalidades sem autorização.
+10. Não afirme que algo foi testado sem confirmação.
+
+## 6. Forma de trabalho
 
 - Respostas curtas e objetivas.
 - Trabalhar uma etapa por vez.
-- Não repetir decisões já confirmadas.
-- Conferir o código atual antes de propor alterações.
-- Não presumir que uma alteração foi feita ou testada.
-- Não inventar tabelas, colunas, funções ou relacionamentos.
-- Fazer alterações pequenas e pontuais.
-- Preservar dados e históricos.
-- Aguardar confirmação do teste antes de avançar.
-- Não modificar funcionalidades que já estão funcionando sem necessidade.
+- Evitar explicações longas e repetitivas.
+- Aguardar minha confirmação após cada alteração.
+- Não avançar para a próxima etapa antes de eu testar e confirmar a anterior.
+- Economizar tokens.
 
-## 3. Estrutura do sistema
-
-Arquivos JS:
-`app.js`, `auth.js`, `embalagens.js`, `ingredientes.js`, `movimentacoes.js`, `navegacao.js`, `producao.js`, `receitas.js`, `relatorios.js`, `supabase.js`, `utensilios.js`.
-
-Módulos: ingredientes, embalagens, utensílios, receitas, produção, movimentações e relatórios.
-
-## 4. Regras importantes do banco
-
-- `unidades_estoque`: fonte do estoque físico. Cada pacote/pote é controlado individualmente.
-- `compras_ingredientes`: histórico de compras e custos.
-- `movimentacoes`: entradas, aberturas, saídas, consumo na produção, ajustes e retiradas.
-- Alteração de estoque e registro da movimentação devem ocorrer na mesma transação.
-- Exclusão por erro cadastral não representa movimentação física.
-- RLS utiliza `usuario_id = auth.uid()` nas tabelas verificadas.
-
-### Cálculo de custo
-Utilizar o custo unitário da compra válida mais recente:
-- `considerar_no_custo = true`;
-- `custo_total` e `quantidade_comprada` válidos;
-- ordenar por `created_at DESC`.
-
-Não utilizar média ponderada.
-
-## 5. Produção — situação atual
-
-**Baixa de estoque funcionando e testada. Não alterar essa lógica.**
-
-A função `confirmar_producao_com_baixa`:
-- registra a produção;
-- consome os ingredientes do estoque;
-- prioriza pacotes abertos;
-- considera validade e antiguidade;
-- divide o consumo entre pacotes quando necessário;
-- registra movimentações vinculadas à produção;
-- desativa o pacote quando sua quantidade chega a zero, preservando o histórico de compra.
-
-### Rendimento estimado
-Alteração realizada e testada:
-- título alterado para **Produção estimada**;
-- cálculo: rendimento cadastrado na receita × quantidade de receitas;
-- quantidade e unidade estimadas são enviadas ao histórico.
-
-A tabela `receitas` já possui `rendimento_quantidade` e `rendimento_unidade`.
-
-## 6. Próxima funcionalidade: custo estimado da produção
-
-**Ainda não implementada.**
-
-O usuário quer exibir o custo estimado em dois lugares:
-
-1. Na conferência dos ingredientes antes de confirmar a produção.
-2. No histórico de produções, após confirmar.
-
-Regras:
-- calcular com base nas quantidades necessárias de cada ingrediente;
-- utilizar o custo unitário válido mais recente;
-- respeitar `considerar_no_custo = true`;
-- multiplicar conforme a quantidade de receitas produzidas;
-- se faltar custo de algum ingrediente, sinalizar custo incompleto, sem considerar como R$ 0,00;
-- preservar a baixa de estoque e os históricos existentes.
-
-**Antes de começar:** conferir a versão atualizada do `producao.js`. Na última consulta, o GitHub ainda não refletia as alterações de rendimento que o usuário já havia testado. Confirmar que a versão testada foi publicada antes de editar.
-
-## 7. Funcionalidades concluídas e testadas
-
-- Cadastro e controle individual de pacotes de ingredientes.
-- Histórico de compras e custos.
-- Movimentações de estoque.
-- Edição e exclusão de embalagens.
-- Edição e exclusão definitiva de utensílios.
-- Cadastro e edição de receitas.
-- Baixa de estoque na produção.
-- Desativação automática de pacote com quantidade zero.
-- Cálculo e registro da produção estimada.
-
+**Objetivo:** continuar o desenvolvimento do ESTOQUE-COZINHA com segurança, analisando o código existente e implementando novas funcionalidades sem comprometer o que já está funcionando.

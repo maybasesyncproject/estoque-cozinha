@@ -1003,13 +1003,23 @@ tbody tr:last-child td {
     color: #555;
 }
 
-.campo-produto input {
+.campo-produto input,
+.campo-produto select {
     width: 100%;
     box-sizing: border-box;
     padding: 10px;
     border: 1px solid #d0d5dd;
     border-radius: 6px;
+    background: #fff;
+    color: #333;
     font-size: 13px;
+    outline: none;
+}
+
+.campo-produto input:focus,
+.campo-produto select:focus {
+    border-color: #d97706;
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.12);
 }
 
 .btn-remover-produto {
@@ -1049,4 +1059,59 @@ tbody tr:last-child td {
     .linha-produto {
         grid-template-columns: 1fr;
     }
+}
+
+.btn-fechar-detalhes {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    padding: 1px 0;
+    border: 1px solid #ccc;
+    border-radius: 50% !important;
+    background: transparent;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-fechar-detalhes:hover {
+    background: #f0f0f0;
+    border-color: #bbb6b6;
+}
+
+.acoes-detalhes-encomenda {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 24px;
+}
+
+.acoes-detalhes-encomenda button {
+    padding: 8px 16px;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    background: #fff;
+    color: #444;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.acoes-detalhes-encomenda button:hover {
+    background: #f5f5f5;
+    border-color: #aaa;
+}
+
+.acoes-detalhes-encomenda .btn-excluir-encomenda {
+    color: #c0392b;
+    border-color: #e5c5c2;
+}
+
+.acoes-detalhes-encomenda .btn-excluir-encomenda:hover {
+    background: #fdf2f1;
+    border-color: #c0392b;
 }

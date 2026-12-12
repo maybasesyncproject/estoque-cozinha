@@ -5,6 +5,8 @@ let encomendasCarregadas = [];
 let semanaAtual = new Date();
 let receitasDisponiveis = [];
 let comprasCarregadas = [];
+let encomendaEmEdicaoId = null;
+
 
 export async function iniciarAgenda() {
     renderizarAgenda();
@@ -244,10 +246,13 @@ function renderizarAgenda() {
             }
         </style>
 
-        <div class="painel">
-            <div id="calendarioSemana">
-                <p>Carregando calendário...</p>
-            </div>
+            <div class="painel">
+                <div id="calendarioSemana">
+                    <p>Carregando calendário...</p>
+                </div>
+                </div>
+
+                <div id="detalhesEncomenda" class="painel" style="display:none;">
         </div>
 
         <div id="formularioEncomenda" class="painel" style="display:none;">
@@ -373,6 +378,14 @@ function renderizarAgenda() {
 
     document.getElementById("calendarioSemana")
         .addEventListener("click", (event) => {
+
+            const item = event.target.closest("[data-encomenda-id]");
+
+            if (item) {
+                abrirDetalhesEncomenda(item.dataset.encomendaId);
+                return;
+            }
+
             const botao = event.target.closest("[data-data]");
 
             if (!botao) return;
@@ -382,9 +395,19 @@ function renderizarAgenda() {
 
     document.getElementById("btnCancelarEncomenda")
         .addEventListener("click", () => {
+            encomendaEmEdicaoId = null;
+
             document.getElementById("formularioEncomenda").style.display = "none";
             document.getElementById("formNovaEncomenda").reset();
+
+            document.querySelector("#formularioEncomenda h3").textContent = "Nova encomenda";
+
+            document.querySelector(
+                "#formNovaEncomenda button[type='submit']"
+            ).textContent = "Salvar encomenda";
+
             reiniciarProdutos();
+            atualizarResumoProdutos();
         });
 
     document.getElementById("formNovaEncomenda")
@@ -495,7 +518,8 @@ function renderizarCalendario() {
                 <div>
                     ${encomendasDoDia.length
                 ? encomendasDoDia.map(encomenda => `
-                            <div class="item-agenda">
+                            <div class="item-agenda" data-encomenda-id="${encomenda.id}"
+                                style="cursor:pointer;" title="Ver detalhes da encomenda" >
                                 <strong>${escaparHTML(encomenda.cliente_nome)}</strong>
                                 <div>
                                     ${encomenda.horario_entrega
@@ -523,12 +547,197 @@ function renderizarCalendario() {
 function abrirFormulario(data) {
     const formulario = document.getElementById("formularioEncomenda");
 
+    encomendaEmEdicaoId = null;
+
     document.getElementById("formNovaEncomenda").reset();
     reiniciarProdutos();
+
     document.getElementById("dataEntrega").value = data;
+
+    document.querySelector("#formularioEncomenda h3").textContent = "Nova encomenda";
+
+    document.querySelector(
+        "#formNovaEncomenda button[type='submit']"
+    ).textContent = "Salvar encomenda";
 
     formulario.style.display = "block";
     formulario.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+
+async function editarEncomenda(encomendaId) {
+    const encomenda = encomendasCarregadas.find(
+        item => item.id === encomendaId
+    );
+
+    if (!encomenda) {
+        alert("Encomenda não encontrada.");
+        return;
+    }
+
+    const { data: itens, error } = await supabaseClient
+        .from("encomenda_itens")
+        .select("*")
+        .eq("encomenda_id", encomendaId)
+        .eq("usuario_id", window.usuarioAtual.id);
+
+    if (error) {
+        console.error("Erro ao carregar produtos:", error);
+        alert("Não foi possível carregar os produtos.");
+        return;
+    }
+
+    encomendaEmEdicaoId = encomendaId;
+
+    document.getElementById("formNovaEncomenda").reset();
+
+    const formulario = document.getElementById("formularioEncomenda");
+    formulario.querySelector("h3").textContent = "Editar encomenda";
+
+    document.getElementById("clienteNome").value = encomenda.cliente_nome || "";
+    document.getElementById("clienteTelefone").value = encomenda.cliente_telefone || "";
+    document.getElementById("dataEntrega").value = encomenda.data_entrega || "";
+    document.getElementById("horarioEntrega").value = encomenda.horario_entrega || "";
+    document.getElementById("tipoEntrega").value = encomenda.tipo_entrega || "entrega";
+    document.getElementById("valorSinal").value = encomenda.valor_sinal || 0;
+    document.getElementById("statusEncomenda").value = encomenda.status || "pendente";
+    document.getElementById("observacoesEncomenda").value = encomenda.observacoes || "";
+
+    const lista = document.getElementById("listaProdutosEncomenda");
+    lista.innerHTML = "";
+
+    itens.forEach(item => {
+        adicionarLinhaProduto();
+
+        const linha = lista.lastElementChild;
+
+        linha.querySelector(".produto-receita").value = item.receita_id || "";
+
+        linha.querySelector(".produto-quantidade").value = item.quantidade;
+        linha.querySelector(".produto-custo").value = item.custo_estimado;
+        linha.querySelector(".produto-valor").value = item.valor_cobrado;
+    });
+
+    atualizarResumoProdutos();
+
+    document.getElementById("detalhesEncomenda").style.display = "none";
+    formulario.style.display = "block";
+
+    formulario.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+async function abrirDetalhesEncomenda(encomendaId) {
+    const encomenda = encomendasCarregadas.find(
+        item => item.id === encomendaId
+    );
+
+    if (!encomenda) {
+        alert("Encomenda não encontrada.");
+        return;
+    }
+
+    const { data: itens, error } = await supabaseClient
+        .from("encomenda_itens")
+        .select("*")
+        .eq("encomenda_id", encomendaId)
+        .eq("usuario_id", window.usuarioAtual.id);
+
+    if (error) {
+        console.error("Erro ao carregar itens:", error);
+        alert("Não foi possível carregar os produtos da encomenda.");
+        return;
+    }
+
+    const container = document.getElementById("detalhesEncomenda");
+
+    container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>Detalhes da encomenda</h3>
+            <button type="button" id="btnFecharDetalhes" class="btn-fechar-detalhes" 
+            title="Fechar detalhes">x</button>
+        </div>
+
+        <p><strong>Cliente:</strong> ${escaparHTML(encomenda.cliente_nome)}</p>
+        <p><strong>Telefone:</strong> ${escaparHTML(encomenda.cliente_telefone || "Não informado")}</p>
+        <p><strong>Data:</strong> ${formatarData(new Date(encomenda.data_entrega + "T12:00:00"))}</p>
+        <p><strong>Horário:</strong> ${encomenda.horario_entrega?.slice(0, 5) || "Não informado"}</p>
+        <p><strong>Tipo:</strong> ${encomenda.tipo_entrega === "entrega" ? "Entrega" : "Retirada"}</p>
+        <p><strong>Status:</strong> ${formatarStatus(encomenda.status)}</p>
+
+        <hr>
+
+        <h4>Produtos</h4>
+
+        ${itens.map(item => `
+            <div style="padding:10px; border-bottom:1px solid #ddd;">
+                <strong>${escaparHTML(item.produto_nome)}</strong>
+                <p>Quantidade: ${item.quantidade}</p>
+                <p>Custo estimado: ${formatarMoeda(item.custo_estimado)}</p>
+                <p>Valor cobrado: ${formatarMoeda(item.valor_cobrado)}</p>
+            </div>
+        `).join("")}
+
+        <hr>
+
+        <p><strong>Valor total:</strong> ${formatarMoeda(encomenda.valor_total)}</p>
+        <p><strong>Sinal:</strong> ${formatarMoeda(encomenda.valor_sinal)}</p>
+        <p><strong>Saldo restante:</strong> ${formatarMoeda(encomenda.valor_total - encomenda.valor_sinal)}</p>
+
+        <p><strong>Observações:</strong> ${escaparHTML(encomenda.observacoes || "Nenhuma")}</p>
+        <div class="acoes-detalhes-encomenda">
+            <button type="button" id="btnEditarEncomenda">
+                    Editar
+            </button>
+            <button type="button" id="btnExcluirEncomenda" class="btn-excluir-encomenda">
+                    Excluir
+            </button>
+        </div>
+    `;
+
+    container.style.display = "block";
+    container.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    document.getElementById("btnFecharDetalhes")
+        .addEventListener("click", () => {
+            container.style.display = "none";
+        });
+    document.getElementById("btnEditarEncomenda")
+        .addEventListener("click", () => {
+            editarEncomenda(encomenda.id);
+        });
+        
+    document.getElementById("btnExcluirEncomenda")
+        .addEventListener("click", async () => {
+            const confirmar = confirm(
+                "Tem certeza que deseja excluir esta encomenda?"
+            );
+
+            if (!confirmar) return;
+
+            const usuario = window.usuarioAtual;
+
+            const { error } = await supabaseClient
+                .from("encomendas")
+                .delete()
+                .eq("id", encomenda.id)
+                .eq("usuario_id", usuario.id);
+
+            if (error) {
+                console.error("Erro ao excluir encomenda:", error);
+                alert("Erro ao excluir encomenda: " + error.message);
+                return;
+            }
+
+            document.getElementById("detalhesEncomenda").style.display = "none";
+
+            await carregarEncomendas();
+
+            alert("Encomenda excluída com sucesso!");
+        });
+
 }
 
 function formatarStatus(status) {
@@ -587,7 +796,6 @@ function mostrarMensagem(texto, tipo) {
     `;
 }
 
-
 async function salvarEncomenda(event) {
     event.preventDefault();
 
@@ -625,11 +833,32 @@ async function salvarEncomenda(event) {
         observacoes: document.getElementById("observacoesEncomenda").value.trim() || null
     };
 
-    const { data, error } = await supabaseClient
-        .from("encomendas")
-        .insert([encomenda])
-        .select("id")
-        .single();
+    let data;
+    let error;
+
+    // Atualiza ou cadastra a encomenda.
+    if (encomendaEmEdicaoId) {
+        const resultado = await supabaseClient
+            .from("encomendas")
+            .update(encomenda)
+            .eq("id", encomendaEmEdicaoId)
+            .eq("usuario_id", usuario.id)
+            .select("id")
+            .single();
+
+        data = resultado.data;
+        error = resultado.error;
+
+    } else {
+        const resultado = await supabaseClient
+            .from("encomendas")
+            .insert([encomenda])
+            .select("id")
+            .single();
+
+        data = resultado.data;
+        error = resultado.error;
+    }
 
     if (error) {
         console.error("Erro ao salvar encomenda:", error);
@@ -637,12 +866,36 @@ async function salvarEncomenda(event) {
         return;
     }
 
+    const estavaEditando = Boolean(encomendaEmEdicaoId);
+    const encomendaId = encomendaEmEdicaoId || data.id;
+
+    // Guarda os produtos antigos.
+    let idsItensAntigos = [];
+
+    if (estavaEditando) {
+        const { data: itensAntigos, error: erroBusca } = await supabaseClient
+            .from("encomenda_itens")
+            .select("id")
+            .eq("encomenda_id", encomendaId)
+            .eq("usuario_id", usuario.id);
+
+        if (erroBusca) {
+            console.error("Erro ao consultar produtos antigos:", erroBusca);
+            alert("Não foi possível consultar os produtos antigos.");
+            return;
+        }
+
+        idsItensAntigos = (itensAntigos || []).map(item => item.id);
+    }
+
+    // Prepara os novos produtos.
     const itens = produtos.map(produto => ({
         ...produto,
-        encomenda_id: data.id,
+        encomenda_id: encomendaId,
         usuario_id: usuario.id
     }));
 
+    // Salva os novos produtos.
     const { error: erroItens } = await supabaseClient
         .from("encomenda_itens")
         .insert(itens);
@@ -650,35 +903,64 @@ async function salvarEncomenda(event) {
     if (erroItens) {
         console.error("Erro ao salvar produtos:", erroItens);
 
-        const { error: erroExclusao } = await supabaseClient
-            .from("encomendas")
-            .delete()
-            .eq("id", data.id)
-            .eq("usuario_id", usuario.id);
+        if (!estavaEditando) {
+            const { error: erroExclusao } = await supabaseClient
+                .from("encomendas")
+                .delete()
+                .eq("id", encomendaId)
+                .eq("usuario_id", usuario.id);
 
-        if (erroExclusao) {
-            console.error("Erro ao desfazer encomenda:", erroExclusao);
-            alert(
-                "Os produtos não foram salvos e não foi possível excluir o registro da encomenda. ID: " +
-                data.id
-            );
-        } else {
-            alert("Os produtos não foram salvos. A encomenda foi desfeita. Erro: " + erroItens.message);
+            if (erroExclusao) {
+                console.error("Erro ao desfazer encomenda:", erroExclusao);
+            }
         }
 
+        alert("Erro ao salvar os produtos: " + erroItens.message);
         return;
     }
 
-    alert("Encomenda cadastrada com sucesso!");
+    // Exclui os produtos antigos somente após salvar os novos.
+    if (estavaEditando && idsItensAntigos.length > 0) {
+        const { error: erroExclusaoItens } = await supabaseClient
+            .from("encomenda_itens")
+            .delete()
+            .in("id", idsItensAntigos)
+            .eq("usuario_id", usuario.id);
+
+        if (erroExclusaoItens) {
+            console.error("Erro ao excluir produtos antigos:", erroExclusaoItens);
+
+            alert(
+                "Os novos produtos foram salvos, mas os antigos não puderam ser removidos. Verifique a encomenda."
+            );
+
+            return;
+        }
+    }
+
+    // Finalização.
+    alert(
+        estavaEditando
+            ? "Encomenda atualizada com sucesso!"
+            : "Encomenda cadastrada com sucesso!"
+    );
+
+    encomendaEmEdicaoId = null;
 
     document.getElementById("formNovaEncomenda").reset();
     document.getElementById("formularioEncomenda").style.display = "none";
 
+    document.querySelector("#formularioEncomenda h3").textContent = "Nova encomenda";
+
+    document.querySelector(
+        "#formNovaEncomenda button[type='submit']"
+    ).textContent = "Salvar encomenda";
+
     reiniciarProdutos();
+    atualizarResumoProdutos();
+
     await carregarEncomendas();
 }
-
-
 
 function adicionarLinhaProduto() {
     const lista = document.getElementById("listaProdutosEncomenda");
