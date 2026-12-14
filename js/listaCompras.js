@@ -266,7 +266,6 @@ async function carregarIngredientesSemEstoque() {
         .select(`
             id,
             nome,
-            unidade_base,
             unidades_estoque (
                 quantidade,
                 ativo
@@ -294,7 +293,7 @@ async function carregarIngredientesSemEstoque() {
             <ul style="padding-left: 20px; margin-left: 0;">
                 ${vazios.map(item => `
                     <li style="margin-bottom: 8px;">
-                    ${escaparHTML(item.nome)} (${escaparHTML(item.unidade_base)})
+                    ${escaparHTML(item.nome)} 
                     </li>
                 `).join("")}
             </ul>
