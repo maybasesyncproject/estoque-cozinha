@@ -80,7 +80,20 @@ export async function iniciarListaCompras() {
 
         <div class="painel">
             <h2>Compras pendentes</h2>
+            <button type="button" class="btn" id="imprimirListaCompras">
+                Imprimir listas
+            </button>
             <div id="itensPendentesLista">
+                Carregando...
+            </div>
+        </div>
+        <div class="painel">
+            <h2>Histórico de Compras</h2>
+            <button type="button" class="btn" id="limparHistoricoCompras">
+                Limpar histórico
+            </button>
+            
+            <div id="historicoCompras">
                 Carregando...
             </div>
         </div>
@@ -103,10 +116,10 @@ export async function iniciarListaCompras() {
             const botaoComprar = evento.target.closest("[data-comprar-item]");
             const botaoEditar = evento.target.closest("[data-editar-item]");
             const botaoExcluir = evento.target.closest("[data-excluir-item]");
-            
+
             if (botaoComprar) {
-            confirmarCompraItem(botaoComprar.dataset.comprarItem, botaoComprar);
-            return;
+                confirmarCompraItem(botaoComprar.dataset.comprarItem, botaoComprar);
+                return;
             }
 
             if (botaoEditar) {
@@ -117,13 +130,18 @@ export async function iniciarListaCompras() {
             if (botaoExcluir) {
                 excluirItemLista(botaoExcluir.dataset.excluirItem);
             }
+        });
 
-            
-    });
+    document.getElementById("limparHistoricoCompras")
+        .addEventListener("click", limparHistoricoCompras);
+
+    document.getElementById("imprimirListaCompras")
+        .addEventListener("click", imprimirListaCompras);
 
     await carregarCadastros();
     await carregarIngredientesSemEstoque();
     await carregarPendentes();
+    carregarHistoricoCompras();
     atualizarFormulario();
 }
 
@@ -273,9 +291,11 @@ async function carregarIngredientesSemEstoque() {
 
     container.innerHTML = vazios.length
         ? `
-            <ul>
+            <ul style="padding-left: 20px; margin-left: 0;">
                 ${vazios.map(item => `
-                    <li>${escaparHTML(item.nome)} (${escaparHTML(item.unidade_base)})</li>
+                    <li style="margin-bottom: 8px;">
+                    ${escaparHTML(item.nome)} (${escaparHTML(item.unidade_base)})
+                    </li>
                 `).join("")}
             </ul>
         `
@@ -327,12 +347,12 @@ async function carregarPendentes() {
                             <td>${item.quantidade} ${escaparHTML(item.unidade || "")}</td>
                             <td>${formatarValor(item.valor_unitario)}</td>
                             <td>${formatarValor(
-                                item.valor_unitario === null
-                                    ? null
-                                    : Number(item.quantidade) *
-                                    (item.unidade?.toLowerCase() === "g" ? 0.001 : 1) *
-                                    Number(item.valor_unitario)
-                            )}</td>
+        item.valor_unitario === null
+            ? null
+            : Number(item.quantidade) *
+            (item.unidade?.toLowerCase() === "g" ? 0.001 : 1) *
+            Number(item.valor_unitario)
+    )}</td>
                             <td>
                                 <button
                                     type="button"
@@ -625,4 +645,274 @@ function escaparHTML(valor) {
         '"': "&quot;",
         "'": "&#039;"
     })[caractere]);
+}
+
+async function carregarHistoricoCompras() {
+    const container = document.getElementById("historicoCompras");
+
+    const { data, error } = await supabaseClient
+        .from("lista_compras")
+        .select("*")
+        .eq("status", "comprado")
+        .order("data_compra", { ascending: false })
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Erro ao carregar histórico:", error);
+        container.innerHTML = "Erro ao carregar histórico.";
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        container.innerHTML = "Nenhuma compra registrada.";
+        return;
+    }
+
+    container.innerHTML = `
+        <table>
+            <thead>
+                <tr>
+                    <th>Produto</th>
+                    <th>Categoria</th>
+                    <th>Quantidade</th>
+                    <th>Valor unitário</th>
+                    <th>Subtotal</th>
+                    <th>Data da compra</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${data.map(item => {
+        const subtotal = item.valor_unitario === null
+            ? null
+            : Number(item.quantidade) *
+            (["g", "ml"].includes(item.unidade?.toLowerCase()) ? 0.001 : 1) *
+            Number(item.valor_unitario);
+
+        return `
+                        <tr>
+                            <td>${escaparHTML(item.nome_produto)}</td>
+                            <td>${escaparHTML(item.categoria)}</td>
+                            <td>${item.quantidade} ${escaparHTML(item.unidade || "")}</td>
+                            <td>${formatarValor(item.valor_unitario)}</td>
+                            <td>${formatarValor(subtotal)}</td>
+                            <td>${item.data_compra
+                ? item.data_compra.split("-").reverse().join("/")
+                : "-"}</td>
+                        </tr>
+                    `;
+    }).join("")}
+            </tbody>
+        </table>
+    `;
+}
+
+async function limparHistoricoCompras() {
+    const confirmar = confirm(
+        "Deseja excluir todo o histórico de compras? Essa ação não pode ser desfeita."
+    );
+
+    if (!confirmar) return;
+
+    const { error } = await supabaseClient
+        .from("lista_compras")
+        .delete()
+        .eq("status", "comprado");
+
+    if (error) {
+        console.error("Erro ao limpar histórico:", error);
+        alert("Não foi possível limpar o histórico: " + error.message);
+        return;
+    }
+
+    await carregarHistoricoCompras();
+
+    alert("Histórico de compras limpo.");
+}
+
+
+async function imprimirListaCompras() {
+    const usuario = window.usuarioAtual;
+
+    if (!usuario?.id) return;
+
+    const { data, error } = await supabaseClient
+        .from("lista_compras")
+        .select("*")
+        .eq("usuario_id", usuario.id)
+        .eq("status", "pendente")
+        .order("nome_produto");
+
+    if (error) {
+        console.error("Erro ao buscar itens para impressão:", error);
+        alert("Não foi possível carregar a lista de compras.");
+        return;
+    }
+
+    const itens = data || [];
+
+    const categorias = {
+        ingrediente: "Ingredientes",
+        utensilio: "Utensílios",
+        embalagem: "Embalagens",
+        mercado: "Mercado",
+        limpeza: "Limpeza",
+        higiene: "Higiene",
+        outros: "Outros"
+    };
+
+    function calcularTotal(lista) {
+        return lista.reduce((total, item) => {
+            if (item.valor_unitario === null || item.valor_unitario === undefined) {
+                return total;
+            }
+
+            const fator = ["g", "ml"].includes(
+                item.unidade?.toLowerCase()
+            ) ? 0.001 : 1;
+
+            return total +
+                Number(item.quantidade) *
+                fator *
+                Number(item.valor_unitario);
+        }, 0);
+    }
+
+    function montarLista(lista, titulo) {
+        const mostrarSubtotal = titulo === "Casa";
+        const total = calcularTotal(lista);
+
+        return `
+            <section>
+                <h2>${titulo}</h2>
+
+                ${lista.length ? `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Produto</th>
+                                <th>Categoria</th>
+                                <th>Quantidade</th>
+                                <th>Valor unitário/kg</th>
+                                ${mostrarSubtotal ? "<th>Subtotal</th>" : ""}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${lista.map(item => `
+                                <tr>
+                                    <td>${escaparHTML(item.nome_produto)}</td>
+                                    <td>${categorias[item.categoria] || escaparHTML(item.categoria)}</td>
+                                    <td>${item.quantidade}</td>
+                                    <td>${formatarValor(item.valor_unitario)}</td>
+                                    ${mostrarSubtotal ? ` <td>${formatarValor(item.valor_unitario === null
+                                            ? null
+                                            : Number(item.quantidade) *
+                                            (["g", "ml"].includes(item.unidade?.toLowerCase()) ? 0.001 : 1) *
+                                            Number(item.valor_unitario)
+                                    )}</td> ` : ""} 
+                                </tr>
+                            `).join("")}
+                        </tbody>
+                    </table>
+                ` : "<p>Nenhum item pendente.</p>"}
+
+                <p class="total">
+                    Total estimado: ${formatarValor(total)}
+                </p>
+            </section>
+        `;
+    }
+
+    const confeitaria = itens.filter(item =>
+        ["ingrediente", "utensilio", "embalagem"].includes(item.categoria)
+    );
+
+    const casa = itens.filter(item =>
+        ["mercado", "limpeza", "higiene", "outros"].includes(item.categoria)
+    );
+
+    const janela = window.open("", "_blank");
+
+    if (!janela) {
+        alert("Permita a abertura de janelas para imprimir.");
+        return;
+    }
+
+    janela.document.write(`
+        <!DOCTYPE html>
+        <html lang="pt-BR">
+        <head>
+            <meta charset="UTF-8">
+            <title>Lista de Compras</title>
+
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    padding: 25px;
+                    color: #222;
+                }
+
+                h1 {
+                    text-align: center;
+                    margin-bottom: 30px;
+                }
+
+                h2 {
+                    border-bottom: 2px solid #333;
+                    padding-bottom: 8px;
+                    margin-top: 30px;
+                }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-top: 15px;
+                }
+
+                th, td {
+                    border: 1px solid #ccc;
+                    padding: 8px;
+                    text-align: left;
+                }
+
+                th {
+                    background: #eee;
+                }
+
+                .total {
+                    text-align: right;
+                    font-weight: bold;
+                    margin-top: 15px;
+                    font-size: 16px;
+                }
+
+                section {
+                    margin-bottom: 35px;
+                    page-break-inside: avoid;
+                }
+
+                @media print {
+                    body {
+                        padding: 0;
+                    }
+                }
+            </style>
+        </head>
+
+        <body>
+            <h1>Lista de Compras</h1>
+
+            ${montarLista(confeitaria, "Confeitaria")}
+
+            ${montarLista(casa, "Casa")}
+
+            <script>
+                window.onload = function() {
+                    window.print();
+                };
+            <\/script>
+        </body>
+        </html>
+    `);
+
+    janela.document.close();
 }

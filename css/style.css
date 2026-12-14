@@ -1119,3 +1119,8 @@ tbody tr:last-child td {
     background: #fdf2f1;
     border-color: #c0392b;
 }
+
+#limparHistoricoCompras,
+#imprimirListaCompras{
+    margin-bottom: 15px;
+}
