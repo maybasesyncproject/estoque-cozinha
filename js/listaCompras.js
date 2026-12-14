@@ -4,6 +4,7 @@ import supabaseClient from "./supabase.js";
 let ingredientes = [];
 let utensilios = [];
 let embalagens = [];
+let itemEmEdicao = null;
 
 export async function iniciarListaCompras() {
     const container = document.getElementById("conteudoListaCompras");
@@ -96,6 +97,21 @@ export async function iniciarListaCompras() {
 
     document.getElementById("formListaCompras")
         .addEventListener("submit", salvarItemLista);
+
+    document.getElementById("itensPendentesLista")
+        .addEventListener("click", evento => {
+            const botaoEditar = evento.target.closest("[data-editar-item]");
+            const botaoExcluir = evento.target.closest("[data-excluir-item]");
+
+            if (botaoEditar) {
+                prepararEdicaoItem(botaoEditar.dataset.editarItem);
+                return;
+            }
+
+            if (botaoExcluir) {
+                excluirItemLista(botaoExcluir.dataset.excluirItem);
+            }
+    });
 
     await carregarCadastros();
     await carregarIngredientesSemEstoque();
@@ -292,6 +308,7 @@ async function carregarPendentes() {
                         <th>Quantidade</th>
                         <th>Valor unitário</th>
                         <th>Subtotal</th>
+                        <th>Ações</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -308,12 +325,97 @@ async function carregarPendentes() {
                                     (item.unidade?.toLowerCase() === "g" ? 0.001 : 1) *
                                     Number(item.valor_unitario)
                             )}</td>
+                            <td>
+                                <button
+                                    type="button"
+                                    class="btn"
+                                    data-editar-item="${item.id}">
+                                    Editar
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn"
+                                    data-excluir-item="${item.id}">
+                                    Excluir
+                                </button>
+                            </td>
                         </tr>
                     `).join("")}
                 </tbody>
             </table>
         </div>
     `;
+}
+
+async function prepararEdicaoItem(id) {
+    const usuario = window.usuarioAtual;
+
+    if (!usuario?.id) return;
+
+    const { data, error } = await supabaseClient
+        .from("lista_compras")
+        .select("*")
+        .eq("id", id)
+        .eq("usuario_id", usuario.id)
+        .eq("status", "pendente")
+        .single();
+
+    if (error || !data) {
+        console.error(error);
+        alert("Não foi possível carregar o item.");
+        return;
+    }
+
+    itemEmEdicao = data;
+
+    document.getElementById("tipoItemLista").value = data.tipo_item;
+    atualizarFormulario();
+
+    document.getElementById("categoriaLista").value = data.categoria;
+    atualizarProdutos();
+
+    if (data.tipo_item === "cadastro") {
+        document.getElementById("produtoLista").value = data.produto_id;
+    } else {
+        document.getElementById("nomeAvulsoLista").value = data.nome_produto;
+    }
+
+    document.getElementById("quantidadeLista").value = data.quantidade;
+    document.getElementById("unidadeLista").value = data.unidade;
+    document.getElementById("valorLista").value = data.valor_unitario ?? "";
+    document.getElementById("observacoesLista").value = data.observacoes ?? "";
+
+    document.getElementById("formListaCompras").scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+}
+
+async function excluirItemLista(id) {
+    const usuario = window.usuarioAtual;
+
+    if (!usuario?.id) return;
+
+    if (!confirm("Deseja excluir este item da lista de compras?")) {
+        return;
+    }
+
+    const { error } = await supabaseClient
+        .from("lista_compras")
+        .delete()
+        .eq("id", id)
+        .eq("usuario_id", usuario.id)
+        .eq("status", "pendente");
+
+    if (error) {
+        console.error(error);
+        alert("Não foi possível excluir o item.");
+        return;
+    }
+
+    await carregarPendentes();
+
+    alert("Item excluído da lista.");
 }
 
 
@@ -344,11 +446,53 @@ async function salvarItemLista(evento) {
         return;
     }
 
+    if (tipo === "cadastro" && !produtoId) {
+        alert("Selecione um produto.");
+        return;
+    }
+
     if (valorUnitario !== null && (!Number.isFinite(valorUnitario) || valorUnitario < 0)) {
         alert("Informe um valor unitário válido.");
         return;
     }
 
+    const dadosItem = {
+        tipo_item: tipo,
+        categoria,
+        produto_id: produtoId,
+        nome_produto: nomeProduto,
+        quantidade,
+        unidade,
+        valor_unitario: valorUnitario,
+        observacoes
+    };
+
+    // MODO DE EDIÇÃO
+    if (itemEmEdicao) {
+        const { error } = await supabaseClient
+            .from("lista_compras")
+            .update(dadosItem)
+            .eq("id", itemEmEdicao.id)
+            .eq("usuario_id", usuario.id)
+            .eq("status", "pendente");
+
+        if (error) {
+            console.error(error);
+            alert("Não foi possível atualizar o item.");
+            return;
+        }
+
+        itemEmEdicao = null;
+
+        document.getElementById("formListaCompras").reset();
+        atualizarFormulario();
+        await carregarPendentes();
+
+        alert("Item atualizado com sucesso.");
+        return;
+    }
+
+    // MODO DE INCLUSÃO
     const { data: pendentes, error: erroBusca } = await supabaseClient
         .from("lista_compras")
         .select("id, tipo_item, produto_id, nome_produto, quantidade, unidade, valor_unitario, observacoes")
@@ -401,14 +545,7 @@ async function salvarItemLista(evento) {
             .from("lista_compras")
             .insert({
                 usuario_id: usuario.id,
-                tipo_item: tipo,
-                categoria,
-                produto_id: produtoId,
-                nome_produto: nomeProduto,
-                quantidade,
-                unidade,
-                valor_unitario: valorUnitario,
-                observacoes,
+                ...dadosItem,
                 status: "pendente"
             });
 
@@ -427,6 +564,7 @@ async function salvarItemLista(evento) {
 
     alert("Item adicionado à lista.");
 }
+
 
 
 function formatarValor(valor) {
