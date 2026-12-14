@@ -312,7 +312,7 @@ async function carregarPendentes() {
         .select("*")
         .eq("usuario_id", usuario.id)
         .eq("status", "pendente")
-        .order("created_at", { ascending: false });
+        .order("nome_produto", { ascending: true });
 
     if (error) {
         console.error(error);
@@ -335,6 +335,7 @@ async function carregarPendentes() {
                         <th>Quantidade</th>
                         <th>Valor unitário/kg</th>
                         <th>Subtotal</th>
+                        <th>Observações</th>
                         <th>Ações</th>
                     </tr>
                 </thead>
@@ -346,12 +347,13 @@ async function carregarPendentes() {
                             <td>${item.quantidade} ${escaparHTML(item.unidade || "")}</td>
                             <td>${formatarValor(item.valor_unitario)}</td>
                             <td>${formatarValor(
-        item.valor_unitario === null
-            ? null
-            : Number(item.quantidade) *
-            (item.unidade?.toLowerCase() === "g" ? 0.001 : 1) *
-            Number(item.valor_unitario)
-    )}</td>
+                                item.valor_unitario === null
+                                    ? null
+                                    : Number(item.quantidade) *
+                                    (item.unidade?.toLowerCase() === "g" ? 0.001 : 1) *
+                                    Number(item.valor_unitario))}
+                            </td>
+                            <td>${escaparHTML(item.observacoes || "")}</td>
                             <td>
                                 <button
                                     type="button"
