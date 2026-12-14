@@ -541,9 +541,16 @@ function renderizarTabela() {
                                 <td><strong>${formatarQuantidade(total)} ${escaparHTML(item.unidade_base)}</strong></td>
                                 <td>
                                     ${custoAtual === null
-                ? "-"
-                : `${formatarMoeda(custoAtual)} / ${escaparHTML(item.unidade_base)}`
-            }
+                                        ? "-"
+                                        : `${formatarMoeda(
+                                            custoAtual * (item.unidade_base?.toLowerCase() === "g" ||
+                                                        item.unidade_base?.toLowerCase() === "ml" ? 1000 : 1)
+                                        )} / ${item.unidade_base?.toLowerCase() === "g"
+                                            ? "kg"
+                                            : item.unidade_base?.toLowerCase() === "ml"
+                                                ? "L"
+                                                : escaparHTML(item.unidade_base)}`
+                                    }
                                 </td>
                                 <td>
                                     <button class="btn btn-secundario"

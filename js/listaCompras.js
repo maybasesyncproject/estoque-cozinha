@@ -60,7 +60,7 @@ export async function iniciarListaCompras() {
                 </div>
 
                 <div class="campo">
-                    <label>Valor unitário (R$)</label>
+                    <label>Valor unitário/Kg (R$)</label>
                     <input type="number" id="valorLista"
                         min="0" step="0.01" placeholder="Opcional">
                 </div>
@@ -100,8 +100,14 @@ export async function iniciarListaCompras() {
 
     document.getElementById("itensPendentesLista")
         .addEventListener("click", evento => {
+            const botaoComprar = evento.target.closest("[data-comprar-item]");
             const botaoEditar = evento.target.closest("[data-editar-item]");
             const botaoExcluir = evento.target.closest("[data-excluir-item]");
+            
+            if (botaoComprar) {
+            confirmarCompraItem(botaoComprar.dataset.comprarItem, botaoComprar);
+            return;
+            }
 
             if (botaoEditar) {
                 prepararEdicaoItem(botaoEditar.dataset.editarItem);
@@ -111,6 +117,8 @@ export async function iniciarListaCompras() {
             if (botaoExcluir) {
                 excluirItemLista(botaoExcluir.dataset.excluirItem);
             }
+
+            
     });
 
     await carregarCadastros();
@@ -306,7 +314,7 @@ async function carregarPendentes() {
                         <th>Produto</th>
                         <th>Categoria</th>
                         <th>Quantidade</th>
-                        <th>Valor unitário</th>
+                        <th>Valor unitário/kg</th>
                         <th>Subtotal</th>
                         <th>Ações</th>
                     </tr>
@@ -329,6 +337,12 @@ async function carregarPendentes() {
                                 <button
                                     type="button"
                                     class="btn"
+                                    data-comprar-item="${item.id}">
+                                    Comprado
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn"
                                     data-editar-item="${item.id}">
                                     Editar
                                 </button>
@@ -345,6 +359,33 @@ async function carregarPendentes() {
             </table>
         </div>
     `;
+}
+
+async function confirmarCompraItem(id, botao) {
+    if (!confirm("Confirma que este item foi comprado?")) {
+        return;
+    }
+
+    botao.disabled = true;
+
+    const { error } = await supabaseClient.rpc(
+        "confirmar_item_lista_compras",
+        {
+            p_lista_id: id
+        }
+    );
+
+    if (error) {
+        console.error("Erro ao confirmar compra:", error);
+        alert("Não foi possível confirmar a compra: " + error.message);
+        botao.disabled = false;
+        return;
+    }
+
+    await carregarPendentes();
+    await carregarIngredientesSemEstoque();
+
+    alert("Compra confirmada e estoque atualizado.");
 }
 
 async function prepararEdicaoItem(id) {
