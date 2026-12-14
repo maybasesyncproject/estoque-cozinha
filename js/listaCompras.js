@@ -1,0 +1,449 @@
+
+import supabaseClient from "./supabase.js";
+
+let ingredientes = [];
+let utensilios = [];
+let embalagens = [];
+
+export async function iniciarListaCompras() {
+    const container = document.getElementById("conteudoListaCompras");
+
+    if (!container) return;
+
+    container.innerHTML = `
+        <div class="painel">
+            <h2>Ingredientes com estoque vazio</h2>
+            <div id="ingredientesSemEstoque">Carregando...</div>
+        </div>
+
+        <div class="painel">
+            <h2>Adicionar à lista de compras</h2>
+
+            <form id="formListaCompras" class="formulario">
+
+                <div class="campo">
+                    <label>Tipo de item</label>
+                    <select id="tipoItemLista" required>
+                        <option value="cadastro">Produto cadastrado</option>
+                        <option value="avulso">Produto avulso</option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label>Categoria</label>
+                    <select id="categoriaLista" required></select>
+                </div>
+
+                <div class="campo" id="campoProdutoLista">
+                    <label>Produto</label>
+                    <select id="produtoLista" required>
+                        <option value="">Selecione</option>
+                    </select>
+                </div>
+
+                <div class="campo" id="campoNomeAvulso" hidden>
+                    <label>Nome do produto</label>
+                    <input type="text" id="nomeAvulsoLista">
+                </div>
+
+                <div class="campo">
+                    <label>Quantidade</label>
+                    <input type="number" id="quantidadeLista"
+                        min="0.001" step="any" required>
+                </div>
+
+                <div class="campo">
+                    <label>Unidade</label>
+                    <input type="text" id="unidadeLista"
+                        placeholder="Ex.: kg, g, un, pacote" required>
+                </div>
+
+                <div class="campo">
+                    <label>Valor unitário (R$)</label>
+                    <input type="number" id="valorLista"
+                        min="0" step="0.01" placeholder="Opcional">
+                </div>
+
+                <div class="campo">
+                    <label>Observações</label>
+                    <input type="text" id="observacoesLista">
+                </div>
+
+                <div class="acoes">
+                    <button type="submit" class="btn btn-principal">
+                        Adicionar à lista
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="painel">
+            <h2>Compras pendentes</h2>
+            <div id="itensPendentesLista">
+                Carregando...
+            </div>
+        </div>
+    `;
+
+    document.getElementById("tipoItemLista")
+        .addEventListener("change", atualizarFormulario);
+
+    document.getElementById("categoriaLista")
+        .addEventListener("change", atualizarProdutos);
+
+    document.getElementById("produtoLista")
+        .addEventListener("change", preencherUnidade);
+
+    document.getElementById("formListaCompras")
+        .addEventListener("submit", salvarItemLista);
+
+    await carregarCadastros();
+    await carregarIngredientesSemEstoque();
+    await carregarPendentes();
+    atualizarFormulario();
+}
+
+async function carregarCadastros() {
+    const usuario = window.usuarioAtual;
+
+    if (!usuario?.id) return;
+
+    const consultas = await Promise.all([
+        supabaseClient.from("ingredientes")
+            .select("id,nome,unidade_base")
+            .eq("usuario_id", usuario.id)
+            .order("nome"),
+
+        supabaseClient.from("utensilios")
+            .select("id,nome")
+            .eq("usuario_id", usuario.id)
+            .order("nome"),
+
+        supabaseClient.from("embalagens")
+            .select("id,nome,unidade")
+            .eq("usuario_id", usuario.id)
+            .order("nome")
+    ]);
+
+    if (consultas.some(resultado => resultado.error)) {
+        console.error("Erro ao carregar cadastros:", consultas);
+        alert("Erro ao carregar os produtos cadastrados.");
+        return;
+    }
+
+    ingredientes = consultas[0].data || [];
+    utensilios = consultas[1].data || [];
+    embalagens = consultas[2].data || [];
+}
+
+function atualizarFormulario() {
+    const tipo = document.getElementById("tipoItemLista").value;
+    const campoProduto = document.getElementById("campoProdutoLista");
+    const campoNome = document.getElementById("campoNomeAvulso");
+    const produto = document.getElementById("produtoLista");
+    const nome = document.getElementById("nomeAvulsoLista");
+    const categoria = document.getElementById("categoriaLista");
+
+    if (tipo === "cadastro") {
+        campoProduto.hidden = false;
+        campoNome.hidden = true;
+        produto.required = true;
+        nome.required = false;
+
+        categoria.innerHTML = `
+            <option value="ingrediente">Ingredientes</option>
+            <option value="utensilio">Utensílios</option>
+            <option value="embalagem">Embalagens</option>
+        `;
+    } else {
+        campoProduto.hidden = true;
+        campoNome.hidden = false;
+        produto.required = false;
+        nome.required = true;
+
+        categoria.innerHTML = `
+            <option value="mercado">Mercado</option>
+            <option value="limpeza">Limpeza</option>
+            <option value="higiene">Higiene</option>
+            <option value="outros">Outros</option>
+        `;
+    }
+
+    atualizarProdutos();
+}
+
+function atualizarProdutos() {
+    const categoria = document.getElementById("categoriaLista").value;
+    const produto = document.getElementById("produtoLista");
+
+    let lista = [];
+
+    if (categoria === "ingrediente") lista = ingredientes;
+    if (categoria === "utensilio") lista = utensilios;
+    if (categoria === "embalagem") lista = embalagens;
+
+    produto.innerHTML = `
+        <option value="">Selecione um produto</option>
+        ${lista.map(item => `
+            <option value="${item.id}">${escaparHTML(item.nome)}</option>
+        `).join("")}
+    `;
+
+    preencherUnidade();
+}
+
+function preencherUnidade() {
+    const categoria = document.getElementById("categoriaLista").value;
+    const id = document.getElementById("produtoLista").value;
+
+    let item = [];
+
+    if (categoria === "ingrediente") item = ingredientes;
+    if (categoria === "utensilio") item = utensilios;
+    if (categoria === "embalagem") item = embalagens;
+
+    const selecionado = item.find(produto => produto.id === id);
+
+    const unidade = categoria === "ingrediente"
+        ? selecionado?.unidade_base
+        : categoria === "embalagem"
+            ? selecionado?.unidade
+            : "un";
+
+    document.getElementById("unidadeLista").value = unidade || "";
+}
+
+async function carregarIngredientesSemEstoque() {
+    const container = document.getElementById("ingredientesSemEstoque");
+    const usuario = window.usuarioAtual;
+
+    if (!usuario?.id) return;
+
+    const { data, error } = await supabaseClient
+        .from("ingredientes")
+        .select(`
+            id,
+            nome,
+            unidade_base,
+            unidades_estoque (
+                quantidade,
+                ativo
+            )
+        `)
+        .eq("usuario_id", usuario.id)
+        .order("nome");
+
+    if (error) {
+        console.error(error);
+        container.innerHTML = "Erro ao carregar ingredientes.";
+        return;
+    }
+
+    const vazios = (data || []).filter(item => {
+        const total = (item.unidades_estoque || [])
+            .filter(p => p.ativo !== false)
+            .reduce((soma, p) => soma + Number(p.quantidade || 0), 0);
+
+        return total <= 0;
+    });
+
+    container.innerHTML = vazios.length
+        ? `
+            <ul>
+                ${vazios.map(item => `
+                    <li>${escaparHTML(item.nome)} (${escaparHTML(item.unidade_base)})</li>
+                `).join("")}
+            </ul>
+        `
+        : "<p>Nenhum ingrediente com estoque vazio.</p>";
+}
+
+async function carregarPendentes() {
+    const usuario = window.usuarioAtual;
+    const container = document.getElementById("itensPendentesLista");
+
+    if (!usuario?.id) return;
+
+    const { data, error } = await supabaseClient
+        .from("lista_compras")
+        .select("*")
+        .eq("usuario_id", usuario.id)
+        .eq("status", "pendente")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error(error);
+        container.innerHTML = "Erro ao carregar a lista.";
+        return;
+    }
+
+    if (!data?.length) {
+        container.innerHTML = "<p>Nenhum item pendente.</p>";
+        return;
+    }
+
+    container.innerHTML = `
+        <div class="tabela-responsiva">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Produto</th>
+                        <th>Categoria</th>
+                        <th>Quantidade</th>
+                        <th>Valor unitário</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${data.map(item => `
+                        <tr>
+                            <td>${escaparHTML(item.nome_produto)}</td>
+                            <td>${escaparHTML(item.categoria)}</td>
+                            <td>${item.quantidade} ${escaparHTML(item.unidade || "")}</td>
+                            <td>${formatarValor(item.valor_unitario)}</td>
+                            <td>${formatarValor(
+                                item.valor_unitario === null
+                                    ? null
+                                    : Number(item.quantidade) *
+                                    (item.unidade?.toLowerCase() === "g" ? 0.001 : 1) *
+                                    Number(item.valor_unitario)
+                            )}</td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+
+async function salvarItemLista(evento) {
+    evento.preventDefault();
+
+    const usuario = window.usuarioAtual;
+    if (!usuario?.id) return;
+
+    const tipo = document.getElementById("tipoItemLista").value;
+    const categoria = document.getElementById("categoriaLista").value;
+    const quantidade = Number(document.getElementById("quantidadeLista").value);
+    const unidade = document.getElementById("unidadeLista").value.trim();
+    const valorTexto = document.getElementById("valorLista").value;
+    const valorUnitario = valorTexto === "" ? null : Number(valorTexto);
+    const observacoes = document.getElementById("observacoesLista").value.trim();
+
+    const produtoId = tipo === "cadastro"
+        ? document.getElementById("produtoLista").value
+        : null;
+
+    const nomeProduto = tipo === "cadastro"
+        ? document.getElementById("produtoLista").selectedOptions[0]?.textContent.trim()
+        : document.getElementById("nomeAvulsoLista").value.trim();
+
+    if (!nomeProduto || !quantidade || quantidade <= 0 || !unidade) {
+        alert("Preencha o produto, a quantidade e a unidade.");
+        return;
+    }
+
+    if (valorUnitario !== null && (!Number.isFinite(valorUnitario) || valorUnitario < 0)) {
+        alert("Informe um valor unitário válido.");
+        return;
+    }
+
+    const { data: pendentes, error: erroBusca } = await supabaseClient
+        .from("lista_compras")
+        .select("id, tipo_item, produto_id, nome_produto, quantidade, unidade, valor_unitario, observacoes")
+        .eq("usuario_id", usuario.id)
+        .eq("categoria", categoria)
+        .eq("status", "pendente");
+
+    if (erroBusca) {
+        console.error(erroBusca);
+        alert("Erro ao verificar itens pendentes.");
+        return;
+    }
+
+    const unidadeNormalizada = unidade.toLowerCase();
+
+    const existente = (pendentes || []).find(item => {
+        if (item.tipo_item !== tipo) return false;
+        if ((item.unidade || "").trim().toLowerCase() !== unidadeNormalizada) return false;
+
+        if (tipo === "cadastro") {
+            return item.produto_id === produtoId;
+        }
+
+        return item.nome_produto.trim().toLowerCase() === nomeProduto.toLowerCase();
+    });
+
+    let erro;
+
+    if (existente) {
+        const maiorValor = existente.valor_unitario === null
+            ? valorUnitario
+            : valorUnitario === null
+                ? Number(existente.valor_unitario)
+                : Math.max(Number(existente.valor_unitario), valorUnitario);
+
+        const resultado = await supabaseClient
+            .from("lista_compras")
+            .update({
+                quantidade: Number(existente.quantidade) + quantidade,
+                valor_unitario: maiorValor,
+                observacoes: observacoes || existente.observacoes
+            })
+            .eq("id", existente.id)
+            .eq("usuario_id", usuario.id);
+
+        erro = resultado.error;
+
+    } else {
+        const resultado = await supabaseClient
+            .from("lista_compras")
+            .insert({
+                usuario_id: usuario.id,
+                tipo_item: tipo,
+                categoria,
+                produto_id: produtoId,
+                nome_produto: nomeProduto,
+                quantidade,
+                unidade,
+                valor_unitario: valorUnitario,
+                observacoes,
+                status: "pendente"
+            });
+
+        erro = resultado.error;
+    }
+
+    if (erro) {
+        console.error(erro);
+        alert("Não foi possível salvar o item.");
+        return;
+    }
+
+    document.getElementById("formListaCompras").reset();
+    atualizarFormulario();
+    await carregarPendentes();
+
+    alert("Item adicionado à lista.");
+}
+
+
+function formatarValor(valor) {
+    if (valor === null || valor === undefined) return "—";
+
+    return Number(valor).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+    });
+}
+
+function escaparHTML(valor) {
+    return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[caractere]);
+}

@@ -9,6 +9,7 @@ const titulosAbas = {
     movimentacoes: "Movimentações",
     relatorios: "Relatórios",
     agenda: "Agenda",
+    "lista-compras": "Lista de compras",
 };
 
 export function configurarNavegacao() {
