@@ -4,18 +4,38 @@
 ======================================== */
 
 :root {
+    /* CORES PRINCIPAIS */
     --cor-principal: #76513f;
     --cor-principal-hover: #5e3e30;
     --cor-fundo: #e9900a;
     --cor-branco: #ffffff;
+
+    /* TEXTOS */
     --cor-texto: #352c28;
     --cor-texto-secundario: #82766f;
+
+    /* BORDAS E FUNDOS */
     --cor-borda: #e8e1dc;
     --cor-destaque: #f1e8e1;
+    --cor-fundo-claro: #faf8f6;
+    --cor-fundo-campo: #ffffff;
+
+    /* STATUS */
     --cor-sucesso: #39845b;
+    --cor-fundo-sucesso: #e8f4ec;
+
     --cor-erro: #c34d4d;
+    --cor-fundo-erro: #fbeaea;
+
     --cor-alerta: #c28a32;
+    --cor-fundo-alerta: #fff5df;
+
+    /* ESTRUTURA */
     --largura-sidebar: 245px;
+
+    /* PADRONIZAÇÃO */
+    --raio-borda: 8px;
+    --raio-painel: 12px;
 }
 
 * {
@@ -280,25 +300,24 @@ button {
 .mensagem {
     padding: 13px 16px;
     margin-bottom: 15px;
-    border-radius: 8px;
+    border-radius: var(--raio-borda);
     font-size: 14px;
 }
 
 .mensagem.sucesso {
-    background: #e8f4ec;
+    background: var(--cor-fundo-sucesso);
     color: var(--cor-sucesso);
 }
 
 .mensagem.erro {
-    background: #fbeaea;
+    background: var(--cor-fundo-erro);
     color: var(--cor-erro);
 }
 
 .mensagem.alerta {
-    background: #fff5df;
+    background: var(--cor-fundo-alerta);
     color: #94651b;
 }
-
 
 /* ========================================
    CARDS
@@ -315,7 +334,7 @@ button {
     padding: 22px;
     background: var(--cor-branco);
     border: 1px solid var(--cor-borda);
-    border-radius: 12px;
+    border-radius: var(--raio-painel);
 }
 
 .card h3 {
@@ -331,7 +350,6 @@ button {
     font-weight: bold;
 }
 
-
 /* ========================================
    PAINÉIS E FORMULÁRIOS
 ======================================== */
@@ -341,7 +359,7 @@ button {
     padding: 22px;
     background: var(--cor-branco);
     border: 1px solid var(--cor-borda);
-    border-radius: 12px;
+    border-radius: var(--raio-painel);
 }
 
 .painel h2 {
@@ -349,13 +367,17 @@ button {
     font-size: 19px;
 }
 
+/* ESTRUTURA DOS FORMULÁRIOS */
+
 .formulario {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 16px;
 }
 
-.campo {
+.campo,
+.campo-encomenda,
+.campo-produto {
     display: flex;
     flex-direction: column;
     gap: 7px;
@@ -365,45 +387,77 @@ button {
     display: none !important;
 }
 
-.campo label {
+/* RÓTULOS */
+
+.campo label,
+.campo-encomenda label,
+.campo-produto label {
     font-size: 13px;
-    font-weight: bold;
+    font-weight: 600;
+    color: var(--cor-texto);
 }
+
+/* CAMPOS DE ENTRADA */
 
 .campo input,
 .campo select,
-.campo textarea {
+.campo textarea,
+.campo-encomenda input,
+.campo-encomenda select,
+.campo-encomenda textarea,
+.campo-produto input,
+.campo-produto select {
     width: 100%;
     min-width: 0;
     padding: 11px 12px;
     border: 1px solid var(--cor-borda);
     border-radius: 7px;
-    background: white;
+    background: var(--cor-fundo-campo);
     color: var(--cor-texto);
+    font: inherit;
     outline: none;
 }
 
+/* FOCO DOS CAMPOS */
+
 .campo input:focus,
 .campo select:focus,
-.campo textarea:focus {
+.campo textarea:focus,
+.campo-encomenda input:focus,
+.campo-encomenda select:focus,
+.campo-encomenda textarea:focus,
+.campo-produto input:focus,
+.campo-produto select:focus {
     border-color: var(--cor-principal);
 }
 
-.campo textarea {
+/* TEXTAREAS */
+
+.campo textarea,
+.campo-encomenda textarea {
     min-height: 90px;
     resize: vertical;
 }
-
-
 /* ========================================
    BOTÕES
 ======================================== */
 
-.btn {
+.btn,
+.acoes-form-encomenda button,
+#btnAdicionarProduto,
+.btn-remover-produto,
+.btn-fechar-detalhes {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+/* BOTÕES PADRÃO */
+
+.btn {
     padding: 11px 17px;
     border: none;
     border-radius: 7px;
@@ -430,14 +484,16 @@ button {
 }
 
 .btn-perigo {
-    background: #fbeaea;
+    background: var(--cor-fundo-erro);
     color: var(--cor-erro);
 }
 
 .btn-sucesso {
-    background: #e8f4ec;
+    background: var(--cor-fundo-sucesso);
     color: var(--cor-sucesso);
 }
+
+/* GRUPOS DE AÇÕES */
 
 .acoes {
     display: flex;
@@ -446,18 +502,29 @@ button {
     margin-top: 18px;
 }
 
-
 /* ========================================
    TABELAS
 ======================================== */
 
-.tabela-container {
+/* ESTRUTURA DOS CONTÊINERES */
+
+.tabela-container,
+.tabela-responsiva,
+#historicoCompras {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.tabela-container {
     background: white;
     border: 1px solid var(--cor-borda);
     border-radius: 10px;
 }
+
+/* ESTILO GERAL */
 
 table {
     width: 100%;
@@ -490,6 +557,45 @@ tbody tr:last-child td {
     border-bottom: none;
 }
 
+/* LISTA DE COMPRAS */
+
+.tabela-responsiva table,
+#historicoCompras table {
+    min-width: 650px;
+}
+
+#limparHistoricoCompras,
+#imprimirListaCompras{
+    margin-bottom: 15px;
+}
+
+/* TABELA DE UTENSÍLIOS */
+
+#conteudoUtensilios table {
+    width: 100%;
+    min-width: 750px;
+    table-layout: auto;
+    font-size: 12px;
+}
+
+#conteudoUtensilios th,
+#conteudoUtensilios td {
+    padding: 9px 10px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    vertical-align: middle;
+}
+
+#conteudoUtensilios td:last-child {
+    min-width: 115px;
+}
+
+#conteudoUtensilios td:last-child .btn {
+    padding: 7px 9px;
+    font-size: 11px;
+    margin: 2px;
+}
+
 
 /* ========================================
    ETIQUETAS E STATUS
@@ -508,21 +614,16 @@ tbody tr:last-child td {
     color: #95651e;
 }
 
-.status-fechado {
-    background: #e8f4ec;
-    color: #39845b;
+.status-fechado,
+.status-normal {
+    background: var(--cor-fundo-sucesso);
+    color: var(--cor-sucesso);
 }
 
 .status-critico {
-    background: #fbeaea;
-    color: #c34d4d;
+    background: var(--cor-fundo-erro);
+    color: var(--cor-erro);
 }
-
-.status-normal {
-    background: #e8f4ec;
-    color: #39845b;
-}
-
 
 /* ========================================
    LISTAS E ELEMENTOS AUXILIARES
@@ -554,10 +655,320 @@ tbody tr:last-child td {
     color: var(--cor-erro);
 }
 
+/* ========================================
+   AGENDA E CALENDÁRIO
+======================================== */
+
+/* GRADE */
+
+.grade-calendario {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin-top: 15px;
+    border-top: 1px solid #dadce0;
+    border-left: 1px solid #dadce0;
+}
+
+/* CABEÇALHO DOS DIAS */
+
+.cabecalho-dia {
+    padding: 12px 4px;
+    border-right: 1px solid #dadce0;
+    border-bottom: 1px solid #dadce0;
+    color: #5f6368;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+}
+
+/* QUADROS DOS DIAS */
+
+.dia-calendario {
+    min-height: 135px;
+    padding: 8px;
+    background: white;
+    border-right: 1px solid #dadce0;
+    border-bottom: 1px solid #dadce0;
+    transition: background 0.2s;
+}
+
+.dia-calendario:hover,
+.dia-calendario.dia-hoje,
+.dia-calendario.dia-hoje:hover {
+    background: #fef9e8;
+}
+
+.dia-calendario.dia-hoje {
+    border: 1px solid #faa8a8;
+}
+
+/* NÚMERO DO DIA */
+
+.botao-dia {
+    display: inline-block;
+    min-width: 32px;
+    padding: 6px 9px;
+    margin-bottom: 8px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: #3c4043;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.botao-dia:hover {
+    background: #dadce0;
+}
+
+.dia-hoje .botao-dia {
+    background: #e8661a;
+    color: white;
+}
+
+/* DIAS DE OUTROS MESES */
+
+.dia-outro-mes {
+    background: #f8f9fa;
+}
+
+.dia-outro-mes .botao-dia {
+    color: #9aa0a6;
+}
+
+/* EVENTOS */
+
+.item-agenda {
+    margin: 4px 0;
+    padding: 6px 8px;
+    border-radius: 5px;
+    background: #d2e3fc;
+    color: #174ea6;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.item-agenda strong {
+    font-weight: 600;
+}
+
+/* NAVEGAÇÃO DOS MESES */
+
+#btnSemanaAnterior,
+#btnSemanaAtual,
+#btnProximaSemana {
+    padding: 10px 18px;
+    border: 1px solid #dadce0;
+    border-radius: 6px;
+    background: white;
+    color: #3c4043;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.2s, box-shadow 0.2s;
+}
+
+#btnSemanaAnterior:hover,
+#btnSemanaAtual:hover,
+#btnProximaSemana:hover {
+    background: #f1f3f4;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+/* ========================================
+   ENCOMENDAS
+======================================== */
+
+/* FORMULÁRIO */
+
+.form-encomenda {
+    margin-top: 20px;
+}
+
+.grade-form-encomenda {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.campo-observacoes {
+    grid-column: 1 / -1;
+}
+
+.acoes-form-encomenda {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid #eee;
+}
+
+.acoes-form-encomenda button {
+    padding: 11px 20px;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.acoes-form-encomenda button[type="submit"] {
+    background: #d97706;
+    color: white;
+}
+
+.acoes-form-encomenda button[type="button"] {
+    background: #eee;
+    color: #444;
+}
+
+.acoes-form-encomenda button:hover {
+    opacity: 0.85;
+}
+
+/* PRODUTOS DA ENCOMENDA */
+
+.secao-produtos-encomenda {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid #eee;
+}
+
+.cabecalho-produtos {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.cabecalho-produtos h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.cabecalho-produtos p {
+    margin: 5px 0 0;
+    font-size: 13px;
+    color: #777;
+}
+
+#btnAdicionarProduto {
+    padding: 10px 15px;
+    border: none;
+    border-radius: 6px;
+    background: #d97706;
+    color: white;
+    font-weight: 600;
+}
+
+.linha-produto {
+    display: grid;
+    grid-template-columns: 2fr 0.8fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    padding: 15px;
+    margin-bottom: 12px;
+    border: 1px solid #e5e5e5;
+    border-radius: 7px;
+    background: #fafafa;
+}
+
+.campo-produto label {
+    font-size: 12px;
+}
+
+.campo-produto input,
+.campo-produto select {
+    padding: 10px;
+    font-size: 13px;
+}
+
+.btn-remover-produto {
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+/* RESUMO DOS PRODUTOS */
+
+.resumo-produtos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 25px;
+    padding: 16px;
+    margin-top: 15px;
+    border-radius: 7px;
+    background: #f5f5f5;
+    font-size: 13px;
+}
+
+.resumo-produtos strong {
+    display: block;
+    margin-top: 5px;
+    font-size: 16px;
+}
+
+/* DETALHES DA ENCOMENDA */
+
+.btn-fechar-detalhes {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    padding: 1px 0;
+    border: 1px solid #ccc;
+    border-radius: 50% !important;
+    background: transparent;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.btn-fechar-detalhes:hover {
+    background: #f0f0f0;
+    border-color: #bbb6b6;
+}
+
+.acoes-detalhes-encomenda {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 24px;
+}
+
+.acoes-detalhes-encomenda button {
+    padding: 8px 16px;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    background: white;
+    color: #444;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.acoes-detalhes-encomenda button:hover {
+    background: #f5f5f5;
+    border-color: #aaa;
+}
+
+.acoes-detalhes-encomenda .btn-excluir-encomenda {
+    color: #c0392b;
+    border-color: #e5c5c2;
+}
+
+.acoes-detalhes-encomenda .btn-excluir-encomenda:hover {
+    background: #fdf2f1;
+    border-color: #c0392b;
+}
 
 /* ========================================
    RESPONSIVIDADE
 ======================================== */
+
+/* TABLETS E TELAS MÉDIAS */
 
 @media (max-width: 900px) {
     :root {
@@ -568,6 +979,26 @@ tbody tr:last-child td {
         padding: 22px;
     }
 }
+
+@media (max-width: 800px) {
+    .dia-calendario {
+        min-height: 90px;
+    }
+
+    .cabecalho-dia {
+        font-size: 11px;
+    }
+
+    .grade-form-encomenda {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .linha-produto {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* CELULARES */
 
 @media (max-width: 650px) {
     #sistema {
@@ -621,323 +1052,49 @@ tbody tr:last-child td {
     .cards-container {
         grid-template-columns: 1fr 1fr;
     }
-}
 
-@media (max-width: 380px) {
-    .cards-container {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* ========================================
-   TABELA DE UTENSÍLIOS
-======================================== */
-
-#conteudoUtensilios table {
-    table-layout: fixed;
-    width: 100%;
-    font-size: 12px;
-}
-
-#conteudoUtensilios th,
-#conteudoUtensilios td {
-    padding: 9px 7px;
-    white-space: normal;
-    overflow-wrap: break-word;
-    vertical-align: middle;
-}
-
-#conteudoUtensilios td:last-child {
-    min-width: 115px;
-}
-
-#conteudoUtensilios td:last-child .btn {
-    padding: 7px 9px;
-    font-size: 11px;
-    margin: 2px;
-}
-
-
-.grade-calendario {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 0;
-    border-top: 1px solid #dadce0;
-    border-left: 1px solid #dadce0;
-    margin-top: 15px;
-}
-
-.cabecalho-dia {
-    text-align: center;
-    padding: 12px 4px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #5f6368;
-    border-right: 1px solid #dadce0;
-    border-bottom: 1px solid #dadce0;
-}
-
-.dia-calendario {
-    min-height: 125px;
-    padding: 5px;
-    background: var(--cor-painel, #fff);
-    border-right: 1px solid #dadce0;
-    border-bottom: 1px solid #dadce0;
-    border-radius: 0;
-    transition: background 0.15s;
-}
-
-.dia-calendario:hover {
-    background: #f8f9fa;
-}
-
-.botao-dia {
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    margin: 2px auto 6px;
-    display: block;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: #3c4043;
-    font-size: 13px;
-    cursor: pointer;
-}
-
-.botao-dia:hover {
-    background: #e8eaed;
-}
-
-.dia-hoje .botao-dia {
-    background: #1a73e8;
-    color: white;
-}
-
-.dia-outro-mes {
-    background: #f8f9fa;
-}
-
-.dia-outro-mes .botao-dia {
-    color: #9aa0a6;
-}
-
-.item-agenda {
-    margin: 3px 0;
-    padding: 4px 7px;
-    border-radius: 4px;
-    background: #d2e3fc;
-    color: #174ea6;
-    font-size: 12px;
-    line-height: 1.4;
-    cursor: pointer;
-    overflow-wrap: anywhere;
-}
-
-.item-agenda strong {
-    font-weight: 600;
-}
-
-@media (max-width: 800px) {
-    .dia-calendario {
-        min-height: 90px;
+    .grade-calendario {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        width: 100%;
+        min-width: 0;
     }
 
     .cabecalho-dia {
+        min-width: 0;
+        padding: 8px 1px;
+        font-size: 10px;
+        overflow: hidden;
+    }
+
+    .dia-calendario {
+        min-width: 0;
+        min-height: 75px;
+        padding: 3px;
+    }
+
+    .botao-dia {
+        min-width: 0;
+        padding: 3px;
+        margin-bottom: 3px;
         font-size: 11px;
     }
-}
 
-
-/* QUADROS DOS DIAS */
-.dia-calendario {
-    min-height: 135px;
-    padding: 8px;
-    background: #ffffff;
-    border-right: 1px solid #dadce0;
-    border-bottom: 1px solid #dadce0;
-    border-radius: 0;
-    transition: background 0.2s;
-}
-
-.dia-calendario:hover {
-    background: #fef9e8;
-}
-
-/* DIA ATUAL: QUADRO INTEIRO COLORIDO */
-.dia-calendario.dia-hoje {
-    background: #fef9e8;
-    border: 1px solid #faa8a8;
-}
-
-.dia-calendario.dia-hoje:hover {
-    background: #fef9e8;
-}
-
-/* NÚMERO DO DIA */
-.botao-dia {
-    width: auto;
-    height: auto;
-    min-width: 32px;
-    padding: 6px 9px;
-    margin: 0 0 8px 0;
-    display: inline-block;
-    border: none;
-    border-radius: 4px;
-    background: transparent;
-    color: #3c4043;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-}
-
-.botao-dia:hover {
-    background: #dadce0;
-}
-
-/* NÚMERO DO DIA ATUAL */
-.dia-hoje .botao-dia {
-    background: #e8661a;
-    color: #ffffff;
-    border-radius: 4px;
-}
-
-/* DIAS DE OUTROS MESES */
-.dia-outro-mes {
-    background: #f8f9fa;
-}
-
-.dia-outro-mes .botao-dia {
-    color: #9aa0a6;
-}
-
-/* EVENTOS */
-.item-agenda {
-    margin: 4px 0;
-    padding: 6px 8px;
-    border-radius: 5px;
-    background: #d2e3fc;
-    color: #174ea6;
-    font-size: 12px;
-    line-height: 1.5;
-    cursor: pointer;
-}
-
-/* NAVEGAÇÃO DOS MESES */
-#btnSemanaAnterior,
-#btnSemanaAtual,
-#btnProximaSemana {
-    padding: 10px 18px;
-    border: 1px solid #dadce0;
-    border-radius: 6px;
-    background: #ffffff;
-    color: #3c4043;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s, box-shadow 0.2s;
-}
-
-#btnSemanaAnterior:hover,
-#btnSemanaAtual:hover,
-#btnProximaSemana:hover {
-    background: #f1f3f4;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-}
-
-
-/* FORMULÁRIO DE ENCOMENDAS */
-
-.form-encomenda {
-    margin-top: 20px;
-}
-
-.grade-form-encomenda {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-}
-
-.campo-encomenda {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-}
-
-.campo-encomenda label {
-    font-size: 13px;
-    font-weight: 600;
-    color: #444;
-}
-
-.campo-encomenda input,
-.campo-encomenda select,
-.campo-encomenda textarea {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 11px 12px;
-    border: 1px solid #d0d5dd;
-    border-radius: 6px;
-    background: #fff;
-    color: #333;
-    font-size: 14px;
-    outline: none;
-}
-
-.campo-encomenda input:focus,
-.campo-encomenda select:focus,
-.campo-encomenda textarea:focus {
-    border-color: #d97706;
-    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.12);
-}
-
-.campo-observacoes {
-    grid-column: 1 / -1;
-}
-
-.campo-encomenda textarea {
-    resize: vertical;
-}
-
-.acoes-form-encomenda {
-    display: flex;
-    gap: 10px;
-    margin-top: 22px;
-    padding-top: 16px;
-    border-top: 1px solid #eee;
-}
-
-.acoes-form-encomenda button {
-    padding: 11px 20px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.acoes-form-encomenda button[type="submit"] {
-    background: #d97706;
-    color: white;
-}
-
-.acoes-form-encomenda button[type="button"] {
-    background: #eee;
-    color: #444;
-}
-
-.acoes-form-encomenda button:hover {
-    opacity: 0.85;
-}
-
-@media (max-width: 800px) {
-    .grade-form-encomenda {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .item-agenda {
+        margin: 2px 0;
+        padding: 2px;
+        font-size: 9px;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
     }
+
 }
+
+/* CELULARES ESTREITOS */
 
 @media (max-width: 500px) {
-    .grade-form-encomenda {
+    .grade-form-encomenda,
+    .linha-produto {
         grid-template-columns: 1fr;
     }
 
@@ -946,181 +1103,8 @@ tbody tr:last-child td {
     }
 }
 
-
-.secao-produtos-encomenda {
-    margin-top: 25px;
-    padding-top: 20px;
-    border-top: 1px solid #eee;
-}
-
-.cabecalho-produtos {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 18px;
-}
-
-.cabecalho-produtos h3 {
-    margin: 0;
-    font-size: 16px;
-}
-
-.cabecalho-produtos p {
-    margin: 5px 0 0;
-    font-size: 13px;
-    color: #777;
-}
-
-#btnAdicionarProduto {
-    padding: 10px 15px;
-    border: none;
-    border-radius: 6px;
-    background: #d97706;
-    color: white;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.linha-produto {
-    display: grid;
-    grid-template-columns: 2fr 0.8fr 1fr 1fr auto;
-    gap: 12px;
-    align-items: end;
-    padding: 15px;
-    margin-bottom: 12px;
-    border: 1px solid #e5e5e5;
-    border-radius: 7px;
-    background: #fafafa;
-}
-
-.campo-produto {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-}
-
-.campo-produto label {
-    font-size: 12px;
-    font-weight: 600;
-    color: #555;
-}
-
-.campo-produto input,
-.campo-produto select {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 10px;
-    border: 1px solid #d0d5dd;
-    border-radius: 6px;
-    background: #fff;
-    color: #333;
-    font-size: 13px;
-    outline: none;
-}
-
-.campo-produto input:focus,
-.campo-produto select:focus {
-    border-color: #d97706;
-    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.12);
-}
-
-.btn-remover-produto {
-    padding: 10px;
-    border: none;
-    border-radius: 6px;
-    background: #fee2e2;
-    color: #b91c1c;
-    cursor: pointer;
-}
-
-.resumo-produtos {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 25px;
-    padding: 16px;
-    margin-top: 15px;
-    border-radius: 7px;
-    background: #f5f5f5;
-    font-size: 13px;
-}
-
-.resumo-produtos strong {
-    display: block;
-    margin-top: 5px;
-    font-size: 16px;
-}
-
-@media (max-width: 800px) {
-    .linha-produto {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 500px) {
-    .linha-produto {
+@media (max-width: 380px) {
+    .cards-container {
         grid-template-columns: 1fr;
     }
-}
-
-.btn-fechar-detalhes {
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
-    padding: 1px 0;
-    border: 1px solid #ccc;
-    border-radius: 50% !important;
-    background: transparent;
-    font-size: 22px;
-    line-height: 1;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.btn-fechar-detalhes:hover {
-    background: #f0f0f0;
-    border-color: #bbb6b6;
-}
-
-.acoes-detalhes-encomenda {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 24px;
-}
-
-.acoes-detalhes-encomenda button {
-    padding: 8px 16px;
-    border: 1px solid #d0d5dd;
-    border-radius: 6px;
-    background: #fff;
-    color: #444;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
-}
-
-.acoes-detalhes-encomenda button:hover {
-    background: #f5f5f5;
-    border-color: #aaa;
-}
-
-.acoes-detalhes-encomenda .btn-excluir-encomenda {
-    color: #c0392b;
-    border-color: #e5c5c2;
-}
-
-.acoes-detalhes-encomenda .btn-excluir-encomenda:hover {
-    background: #fdf2f1;
-    border-color: #c0392b;
-}
-
-#limparHistoricoCompras,
-#imprimirListaCompras{
-    margin-bottom: 15px;
 }

@@ -233,17 +233,41 @@ function renderizarAgenda() {
                 border: 2px solid var(--cor-destaque, #888);
             }
 
+                        
             @media (max-width: 800px) {
                 .grade-calendario {
-                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    grid-template-columns: repeat(7, minmax(0, 1fr));
+                    gap: 2px;
+                }
+
+                .dia-calendario {
+                    min-height: 85px;
+                    padding: 3px;
+                }
+
+                .botao-dia {
+                    padding: 3px;
+                    font-size: 11px;
+                }
+
+                .item-agenda {
+                    padding: 3px;
+                    font-size: 9px;
+                    overflow-wrap: anywhere;
+                }
+
+                .cabecalho-dia {
+                    font-size: 9px;
+                    padding: 5px 0;
                 }
             }
 
             @media (max-width: 450px) {
                 .grade-calendario {
-                    grid-template-columns: 1fr;
+                    grid-template-columns: repeat(7, minmax(0, 1fr));
                 }
             }
+
         </style>
 
             <div class="painel">
