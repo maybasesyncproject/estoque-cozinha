@@ -138,6 +138,107 @@ function calcularCustoUnitario(ingredienteId) {
     return Number(compra.custo_total) / Number(compra.quantidade_comprada);
 }
 
+async function expandirIngredientesReceita(
+    receitaId,
+    fator = 1,
+    caminho = new Set(),
+    acumulados = new Map()
+) {
+    if (caminho.has(receitaId)) {
+        throw new Error("Ciclo detectado entre sub-receitas.");
+    }
+
+    const novoCaminho = new Set(caminho);
+    novoCaminho.add(receitaId);
+
+    const { data, error } = await supabaseClient
+        .from("receita_ingredientes")
+        .select(`
+            quantidade,
+            ingrediente_id,
+            sub_receita_id,
+            unidade_utilizada,
+            ingredientes (
+                id,
+                nome,
+                unidade_base
+            ),
+            sub_receita:receitas!receita_ingredientes_sub_receita_id_fkey (
+                id,
+                peso_total_g,
+                ativo
+            )
+        `)
+        .eq("usuario_id", window.usuarioAtual.id)
+        .eq("receita_id", receitaId);
+
+    if (error) throw error;
+
+    for (const item of data || []) {
+        const quantidade = Number(item.quantidade) * fator;
+
+        if (!Number.isFinite(quantidade) || quantidade <= 0) {
+            throw new Error("Quantidade inválida na ficha técnica.");
+        }
+
+        if (item.ingrediente_id) {
+            const ingrediente = item.ingredientes;
+
+            if (!ingrediente) {
+                throw new Error("Ingrediente não encontrado.");
+            }
+
+            const existente = acumulados.get(item.ingrediente_id);
+
+            if (existente) {
+                existente.quantidade += quantidade;
+            } else {
+                acumulados.set(item.ingrediente_id, {
+                    ingredienteId: item.ingrediente_id,
+                    nome: ingrediente.nome,
+                    unidadeBase: ingrediente.unidade_base,
+                    quantidade
+                });
+            }
+
+            continue;
+        }
+
+        if (item.sub_receita_id) {
+            const subReceita = item.sub_receita;
+
+            if (!subReceita || subReceita.ativo !== true) {
+                throw new Error("Sub-receita inválida ou inativa.");
+            }
+
+            let novoFator;
+
+            if (item.unidade_utilizada === "rendimento") {
+                novoFator = quantidade;
+            } else if (item.unidade_utilizada === "g") {
+                const pesoTotal = Number(subReceita.peso_total_g);
+
+                if (!Number.isFinite(pesoTotal) || pesoTotal <= 0) {
+                    throw new Error("Peso inválido na sub-receita.");
+                }
+
+                novoFator = quantidade / pesoTotal;
+            } else {
+                throw new Error("Unidade de sub-receita inválida.");
+            }
+
+            await expandirIngredientesReceita(
+                item.sub_receita_id,
+                novoFator,
+                novoCaminho,
+                acumulados
+            );
+        }
+    }
+
+    return [...acumulados.values()];
+}
+
 function atualizarSelecaoReceitas() {
     const select = document.getElementById("receitaProducao");
 
@@ -167,41 +268,30 @@ async function calcularProducao(evento) {
         mostrarMensagem("Selecione uma receita e informe uma quantidade válida.", "erro");
         return;
     }
+        
+        let componentes;
 
-    const { data, error } = await supabaseClient
-        .from("receita_ingredientes")
-        .select(`
-            id,
-            ingrediente_id,
-            quantidade,
-            ingredientes (
-                id,
-                nome,
-                unidade_base
-            )
-        `)
-        .eq("usuario_id", window.usuarioAtual.id)
-        .eq("receita_id", receitaId);
-
-    if (error) {
-        console.error("Erro ao carregar ficha técnica:", error);
-        mostrarMensagem("Não foi possível consultar a ficha técnica.", "erro");
+    try {
+        componentes = await expandirIngredientesReceita(receitaId);
+    } catch (error) {
+        console.error("Erro ao expandir ficha técnica:", error);
+        mostrarMensagem(
+            error.message || "Não foi possível calcular os componentes da receita.",
+            "erro"
+        );
         return;
     }
 
-    ingredientesDaReceita = data || [];
-
-    if (ingredientesDaReceita.length === 0) {
+    if (componentes.length === 0) {
         mostrarMensagem("Esta receita ainda não possui ingredientes cadastrados.", "erro");
         return;
     }
 
-    producaoCalculada = ingredientesDaReceita.map(item => {
-        const quantidadeNecessaria =
-            Number(item.quantidade) * quantidadeReceitas;
+    producaoCalculada = componentes.map(item => {
+        const quantidadeNecessaria = item.quantidade * quantidadeReceitas;
 
         const unidades = unidadesEstoque.filter(unidade =>
-            unidade.ingrediente_id === item.ingrediente_id &&
+            unidade.ingrediente_id === item.ingredienteId &&
             unidade.ativo !== false
         );
 
@@ -209,17 +299,18 @@ async function calcularProducao(evento) {
             (soma, unidade) => soma + Number(unidade.quantidade || 0),
             0
         );
-        const custoUnitario = calcularCustoUnitario(item.ingrediente_id);
+
+        const custoUnitario = calcularCustoUnitario(item.ingredienteId);
 
         const custoEstimado = custoUnitario !== null
             ? custoUnitario * quantidadeNecessaria
             : null;
 
         return {
-            ingredienteId: item.ingrediente_id,
-            nome: item.ingredientes?.nome || "Ingrediente",
-            unidadeBase: item.ingredientes?.unidade_base || "",
-            quantidadePorReceita: Number(item.quantidade),
+            ingredienteId: item.ingredienteId,
+            nome: item.nome,
+            unidadeBase: item.unidadeBase,
+            quantidadePorReceita: item.quantidade,
             quantidadeNecessaria,
             estoqueTotal,
             unidades,

@@ -132,7 +132,7 @@ function renderizarReceitas() {
                 </div>
 
                 <div class="campo">
-                    <label>Quantidade utilizada</label>
+                    <label>Quantidade utilizada (g/un)</label>
                     <input type="number" id="quantidadeIngredienteReceita"
                         min="0.001" step="any" required>
                 </div>
@@ -810,8 +810,19 @@ async function mostrarDetalhesReceita(receitaId) {
         `;
         return;
     }
+    const ingredientes = (data || []).sort((a, b) => {
+        const nomeA = a.sub_receita_id
+            ? a.sub_receita?.nome || "Sub-receita"
+            : a.ingredientes?.nome || "Ingrediente";
 
-    const ingredientes = data || [];
+        const nomeB = b.sub_receita_id
+            ? b.sub_receita?.nome || "Sub-receita"
+            : b.ingredientes?.nome || "Ingrediente";
+
+        return nomeA.localeCompare(nomeB, "pt-BR", {
+            sensitivity: "base"
+        });
+    });
     const custoTotalReceita = await calcularCustoReceita(receitaId);
 
     const custosComponentes = await Promise.all(
