@@ -4,6 +4,7 @@ import supabaseClient from "./supabase.js";
 let receitasCarregadas = [];
 let ingredientesDisponiveis = [];
 let receitaEmEdicaoId = null;
+let componenteEmEdicaoId = null;
 let comprasIngredientes = [];
 
 export async function iniciarReceitas() {
@@ -39,6 +40,7 @@ function renderizarReceitas() {
                         <option value="Coberturas">Coberturas</option>
                         <option value="Doces">Doces</option>
                         <option value="Salgados">Salgados</option>
+                        <option value="Paes">Pães</option>
                         <option value="Outros">Outros</option>
                     </select>
                 </div>
@@ -431,6 +433,7 @@ async function cadastrarReceita(evento) {
 }
 
 
+
 async function adicionarIngredienteReceita(evento) {
     evento.preventDefault();
 
@@ -497,7 +500,10 @@ async function adicionarIngredienteReceita(evento) {
             return;
         }
 
-        if (unidade === "g" && (!subReceita.peso_total_g || subReceita.peso_total_g <= 0)) {
+        if (
+            unidade === "g" &&
+            (!subReceita.peso_total_g || subReceita.peso_total_g <= 0)
+        ) {
             mostrarMensagem(
                 "A sub-receita precisa ter um peso total válido para utilização em gramas.",
                 "erro"
@@ -507,7 +513,8 @@ async function adicionarIngredienteReceita(evento) {
 
         if (
             unidade === "rendimento" &&
-            (!subReceita.rendimento_quantidade || subReceita.rendimento_quantidade <= 0)
+            (!subReceita.rendimento_quantidade ||
+                subReceita.rendimento_quantidade <= 0)
         ) {
             mostrarMensagem("O rendimento da sub-receita é inválido.", "erro");
             return;
@@ -517,12 +524,25 @@ async function adicionarIngredienteReceita(evento) {
         dados.unidade_utilizada = unidade;
     }
 
-    const { error } = await supabaseClient
-        .from("receita_ingredientes")
-        .insert(dados);
+    let resultado;
+
+    if (componenteEmEdicaoId) {
+        resultado = await supabaseClient
+            .from("receita_ingredientes")
+            .update(dados)
+            .eq("id", componenteEmEdicaoId)
+            .eq("usuario_id", usuario.id)
+            .eq("receita_id", receitaId);
+    } else {
+        resultado = await supabaseClient
+            .from("receita_ingredientes")
+            .insert(dados);
+    }
+
+    const { error } = resultado;
 
     if (error) {
-        console.error("Erro ao adicionar componente:", error);
+        console.error("Erro ao salvar componente:", error);
 
         if (error.code === "23505") {
             mostrarMensagem(
@@ -530,19 +550,37 @@ async function adicionarIngredienteReceita(evento) {
                 "erro"
             );
         } else {
-            mostrarMensagem("Não foi possível adicionar o componente.", "erro");
+            mostrarMensagem(
+                "Não foi possível salvar o componente.",
+                "erro"
+            );
         }
 
         return;
     }
 
+    const estavaEditando = Boolean(componenteEmEdicaoId);
+
+    componenteEmEdicaoId = null;
+    
+    document.getElementById("receitaSelecionada").disabled = false;     
+
     document.getElementById("formIngredienteReceita").reset();
+
+    document.querySelector(
+        "#formIngredienteReceita button[type='submit']"
+    ).textContent = "Adicionar componente";
 
     alternarTipoComponente();
 
-    mostrarMensagem("Componente adicionado à ficha técnica.", "sucesso");
+    mostrarMensagem(
+        estavaEditando
+            ? "Componente atualizado com sucesso."
+            : "Componente adicionado à ficha técnica.",
+        "sucesso"
+    );
 
-    mostrarDetalhesReceita(receitaId);
+    await mostrarDetalhesReceita(receitaId);
 }
 
 
@@ -762,6 +800,7 @@ async function excluirReceita(id) {
     await carregarDados();
 }
 
+
 async function mostrarDetalhesReceita(receitaId) {
     const receita = receitasCarregadas.find(
         item => item.id === receitaId
@@ -778,7 +817,6 @@ async function mostrarDetalhesReceita(receitaId) {
         </div>
     `;
 
-    
     const { data, error } = await supabaseClient
         .from("receita_ingredientes")
         .select(`
@@ -800,16 +838,19 @@ async function mostrarDetalhesReceita(receitaId) {
         .eq("usuario_id", window.usuarioAtual.id)
         .eq("receita_id", receitaId);
 
-
     if (error) {
         console.error("Erro ao carregar ficha técnica:", error);
+
         container.innerHTML = `
             <div class="painel">
-                <p class="texto-erro">Não foi possível carregar a ficha técnica.</p>
+                <p class="texto-erro">
+                    Não foi possível carregar a ficha técnica.
+                </p>
             </div>
         `;
         return;
     }
+
     const ingredientes = (data || []).sort((a, b) => {
         const nomeA = a.sub_receita_id
             ? a.sub_receita?.nome || "Sub-receita"
@@ -823,48 +864,56 @@ async function mostrarDetalhesReceita(receitaId) {
             sensitivity: "base"
         });
     });
+
     const custoTotalReceita = await calcularCustoReceita(receitaId);
 
     const custosComponentes = await Promise.all(
-    ingredientes.map(async item => {
-        if (item.sub_receita_id) {
-            const custoSubReceita = await calcularCustoReceita(
-                item.sub_receita_id
-            );
-
-            if (custoSubReceita === null) return null;
-
-            if (item.unidade_utilizada === "rendimento") {
-                return custoSubReceita * Number(item.quantidade);
-            }
-
-            if (item.unidade_utilizada === "g") {
-                const pesoTotal = Number(
-                    receitasCarregadas.find(
-                        receita => receita.id === item.sub_receita_id
-                    )?.peso_total_g
+        ingredientes.map(async item => {
+            if (item.sub_receita_id) {
+                const custoSubReceita = await calcularCustoReceita(
+                    item.sub_receita_id
                 );
 
-                if (!pesoTotal || pesoTotal <= 0) return null;
+                if (custoSubReceita === null) return null;
 
-                return (custoSubReceita / pesoTotal) * Number(item.quantidade);
+                if (item.unidade_utilizada === "rendimento") {
+                    return custoSubReceita * Number(item.quantidade);
+                }
+
+                if (item.unidade_utilizada === "g") {
+                    const pesoTotal = Number(
+                        receitasCarregadas.find(
+                            receita => receita.id === item.sub_receita_id
+                        )?.peso_total_g
+                    );
+
+                    if (!pesoTotal || pesoTotal <= 0) return null;
+
+                    return (
+                        custoSubReceita / pesoTotal
+                    ) * Number(item.quantidade);
+                }
+
+                return null;
             }
-        }
 
-        return calcularCustoIngrediente(
-            item.ingrediente_id,
-            item.quantidade
-        );}));
+            return calcularCustoIngrediente(
+                item.ingrediente_id,
+                item.quantidade
+            );
+        })
+    );
 
     container.innerHTML = `
         <div class="painel">
             <h2>Ficha técnica: ${escaparHTML(receita.nome)}</h2>
 
             <p class="texto-secundario">
-                Rendimento: ${formatarQuantidade(receita.rendimento_quantidade)}
+                Rendimento:
+                ${formatarQuantidade(receita.rendimento_quantidade)}
                 ${escaparHTML(receita.rendimento_unidade)}
             </p>
-            
+
             <div class="separador"></div>
 
             <p class="texto-secundario">
@@ -883,8 +932,12 @@ async function mostrarDetalhesReceita(receitaId) {
             <div class="separador"></div>
 
             ${ingredientes.length === 0
-            ? `<p class="lista-vazia">Nenhum ingrediente adicionado.</p>`
-            : `
+                ? `
+                    <p class="lista-vazia">
+                        Nenhum ingrediente adicionado.
+                    </p>
+                `
+                : `
                     <div class="tabela-container">
                         <table>
                             <thead>
@@ -901,10 +954,13 @@ async function mostrarDetalhesReceita(receitaId) {
                                 ${ingredientes.map((item, index) => `
                                     <tr>
                                         <td>
-                                            ${escaparHTML(item.sub_receita_id
-                                                ? item.sub_receita?.nome || "Sub-receita"
-                                                : item.ingredientes?.nome || "Ingrediente")}
+                                            ${escaparHTML(
+                                                item.sub_receita_id
+                                                    ? item.sub_receita?.nome || "Sub-receita"
+                                                    : item.ingredientes?.nome || "Ingrediente"
+                                            )}
                                         </td>
+
                                         <td>
                                             ${formatarQuantidade(item.quantidade)}
                                             ${escaparHTML(
@@ -913,18 +969,31 @@ async function mostrarDetalhesReceita(receitaId) {
                                                         ? "g"
                                                         : item.sub_receita?.rendimento_unidade || ""
                                                     : item.ingredientes?.unidade_base || ""
-                                            )}                                        </td>
-                                            <td>
-                                                ${custosComponentes[index] === null
-                                                    ? "Sem custo"
-                                                    : custosComponentes[index].toLocaleString("pt-BR", {
-                                                        style: "currency",
-                                                        currency: "BRL"
-                                                    })
-                                                }
-                                            </td>
-                                        <td>${escaparHTML(item.observacoes || "-")}</td>
+                                            )}
+                                        </td>
+
                                         <td>
+                                            ${custosComponentes[index] == null
+                                                ? "Sem custo"
+                                                : custosComponentes[index].toLocaleString("pt-BR", {
+                                                    style: "currency",
+                                                    currency: "BRL"
+                                                })
+                                            }
+                                        </td>
+
+                                        <td>
+                                            ${escaparHTML(item.observacoes || "-")}
+                                        </td>
+
+                                        <td>
+                                            <button
+                                                class="btn btn-secundario"
+                                                data-editar-componente="${item.id}"
+                                                data-receita="${receitaId}">
+                                                Editar
+                                            </button>
+
                                             <button
                                                 class="btn btn-perigo"
                                                 data-excluir="${item.id}"
@@ -938,15 +1007,19 @@ async function mostrarDetalhesReceita(receitaId) {
                         </table>
                     </div>
                 `
-        }
+            }
 
-            ${receita.modo_preparo ? `
-                <div class="separador"></div>
-                <h3>Modo de preparo</h3>
-                <p style="white-space: pre-wrap; margin-top: 10px;">
-                    ${escaparHTML(receita.modo_preparo)}
-                </p>
-            ` : ""}
+           <div class="separador"></div>
+
+            <h3>Modo de preparo</h3>
+
+            <p style="white-space: pre-wrap; margin-top: 10px;">${escaparHTML(receita.modo_preparo || "")}</p>
+
+            <div class="separador"></div>
+
+            <h3>Observações</h3>
+
+            <p style="white-space: pre-wrap; margin-top: 10px;">${escaparHTML(receita.observacoes || "")}</p>
         </div>
     `;
 
@@ -957,6 +1030,61 @@ async function mostrarDetalhesReceita(receitaId) {
                 botao.dataset.receita
             );
         });
+    });
+
+    container.querySelectorAll("[data-editar-componente]").forEach(botao => {
+        botao.addEventListener("click", () => {
+            const item = ingredientes.find(
+                componente => componente.id === botao.dataset.editarComponente
+            );
+
+            if (!item) return;
+
+            editarComponenteReceita(item, receitaId);
+        });
+    });
+}
+
+
+function editarComponenteReceita(item, receitaId) {
+    componenteEmEdicaoId = item.id;
+
+    const tipo = item.sub_receita_id
+        ? "sub_receita"
+        : "ingrediente";
+
+    document.getElementById("receitaSelecionada").value = receitaId;
+    document.getElementById("receitaSelecionada").disabled = true; 
+
+    atualizarSelecoesSubReceitas();
+
+    document.getElementById("tipoComponenteReceita").value = tipo;
+    alternarTipoComponente();
+
+    if (tipo === "ingrediente") {
+        document.getElementById("ingredienteSelecionado").value =
+            item.ingrediente_id;
+    } else {
+        document.getElementById("subReceitaSelecionada").value =
+            item.sub_receita_id;
+
+        document.getElementById("unidadeSubReceita").value =
+            item.unidade_utilizada;
+    }
+
+    document.getElementById("quantidadeIngredienteReceita").value =
+        item.quantidade;
+
+    document.getElementById("observacaoIngredienteReceita").value =
+        item.observacoes || "";
+
+    document.querySelector(
+        "#formIngredienteReceita button[type='submit']"
+    ).textContent = "Salvar alterações";
+
+    document.getElementById("formIngredienteReceita").scrollIntoView({
+        behavior: "smooth",
+        block: "center"
     });
 }
 
