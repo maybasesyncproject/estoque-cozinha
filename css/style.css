@@ -533,7 +533,7 @@ table {
 }
 
 thead {
-    background: #f3eee9;
+    background: #f5c9ac;
 }
 
 th,
@@ -547,6 +547,10 @@ td {
 th {
     color: var(--cor-principal);
     font-weight: bold;
+}
+
+tbody tr:nth-child(even) {
+    background: #f5eee8;
 }
 
 tbody tr:hover {
