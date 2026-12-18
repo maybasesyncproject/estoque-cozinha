@@ -1,10 +1,10 @@
-# CONTEXTO DO PROJETO — ESTOQUE-COZINHA
+# **CONTEXTO DO PROJETO — ESTOQUE-COZINHA**
 
-**Repositório:** `maybasesyncproject/estoque-cozinha`  
-**Branch:** `main`  
+**Repositório:** `maybasesyncproject/estoque-cozinha`\
+**Branch:** `main`\
 **Tecnologias:** HTML, CSS, JavaScript modular e Supabase (banco de dados e autenticação).
 
-## 1. Orientações para continuar o desenvolvimento
+## **1. Orientações para continuar o desenvolvimento**
 
 - Respostas curtas e objetivas.
 - Trabalhar uma etapa por vez.
@@ -16,8 +16,9 @@
 - Aguardar minha confirmação de teste antes de continuar.
 - Não afirmar que algo funcionou sem confirmação.
 - Economizar tokens e evitar explicações desnecessárias.
+- Não fazer commit ou push.
 
-## 2. Estrutura do projeto
+## **2. Estrutura do projeto**
 
 Principais módulos JavaScript:
 
@@ -33,22 +34,24 @@ Principais módulos JavaScript:
 - `movimentacoes.js`
 - `relatorios.js`
 - `agenda.js`
+- `js/listaCompras.js`
 
 O projeto possui módulos de cadastro, estoque, receitas, produção, movimentações, relatórios, agenda e lista de compras.
 
-## 3. Ingredientes e estoque
+## **3. Ingredientes e estoque**
 
-### Cadastro de ingredientes
+### **Cadastro de ingredientes**
 
 - Não permite cadastrar ingredientes com nomes duplicados.
 - Categorias incluem Farinhas, Açúcares, Chocolates, Laticínios, Gorduras, Frutas, Condimentos, Secos, Essências, Corantes, Aditivos e Outros.
 - Unidades-base: g, ml e un.
 
-### Pacotes e potes
+### **Pacotes e potes**
 
 O estoque é controlado individualmente por pacote/pote, com total consolidado por ingrediente.
 
 Campos utilizados incluem:
+
 - Marca.
 - Quantidade.
 - Situação: aberto ou fechado.
@@ -61,6 +64,7 @@ Campos utilizados incluem:
 - Custo total.
 
 Funcionalidades implementadas:
+
 - Adicionar pacotes a ingredientes existentes.
 - Consultar pacotes individuais.
 - Controlar quantidades abertas e fechadas.
@@ -68,16 +72,25 @@ Funcionalidades implementadas:
 - Priorizar pacotes abertos nas baixas.
 - Excluir pacotes zerados quando aplicável, sem excluir o ingrediente principal.
 
-### Melhorias futuras
+### **Melhorias futuras**
 
-**Editar o valor do pacote na lista de ingredientes:**
+**1. Editar o valor do pacote na lista de ingredientes**
+
 - Ao abrir a edição de um pacote, permitir alterar também o campo de valor/custo total do pacote.
 - Conferir o formulário, a função de atualização e a estrutura atual do banco antes de implementar.
 - Preservar o histórico de compras e os cálculos de custo.
 
-## 4. Compras de ingredientes e custos
+**2. Duplicar pacotes**
+
+- Na lista de pacotes de um ingrediente, adicionar uma opção para duplicar um pacote existente.
+- Aproveitar os dados do pacote original para preencher o formulário de um novo pacote.
+- Permitir revisar e ajustar os campos antes de salvar.
+- Não duplicar registros de histórico ou movimentações.
+
+## **4. Compras de ingredientes e custos**
 
 Tabela `compras_ingredientes` possui, entre outros campos:
+
 - `id`
 - `usuario_id`
 - `ingrediente_id`
@@ -90,21 +103,25 @@ Tabela `compras_ingredientes` possui, entre outros campos:
 - `considerar_no_custo`
 
 Regra de custo definida:
+
 - Utilizar a última compra válida.
 - Considerar somente compras com `considerar_no_custo = true`.
 - Não utilizar média ponderada.
 - O custo unitário é `custo_total / quantidade_comprada`.
 
-## 5. Utensílios e embalagens
+Preservar essa regra durante alterações nos pacotes e nos custos.
+
+## **5. Utensílios e embalagens**
 
 - Cadastro implementado.
 - Edição implementada.
 - Exclusão física de utensílios implementada e testada.
 - Funcionalidades existentes devem ser preservadas.
 
-## 6. Receitas e fichas técnicas
+## **6. Receitas e fichas técnicas**
 
 Tabela `receitas` possui, entre outros:
+
 - `id`
 - `usuario_id`
 - `nome`
@@ -119,6 +136,7 @@ Tabela `receitas` possui, entre outros:
 - `updated_at`
 
 Tabela `receita_ingredientes` possui:
+
 - `id`
 - `usuario_id`
 - `receita_id`
@@ -129,9 +147,10 @@ Tabela `receita_ingredientes` possui:
 - `sub_receita_id`
 - `unidade_utilizada`
 
-### Sub-receitas
+### **Sub-receitas**
 
 Implementado:
+
 - Uma receita pode utilizar outra receita como componente.
 - A ficha técnica aceita ingredientes normais ou sub-receitas.
 - A unidade da sub-receita pode ser `g` ou `rendimento`.
@@ -140,9 +159,10 @@ Implementado:
 - CHECK garante que somente `ingrediente_id` ou `sub_receita_id` seja preenchido.
 - CHECK valida a unidade de utilização da sub-receita.
 
-### Cálculo de custos
+### **Cálculo de custos**
 
 Implementado cálculo recursivo:
+
 - Sub-receita por rendimento: custo total multiplicado pela quantidade de rendimentos utilizada.
 - Sub-receita por gramas: custo total dividido pelo peso total da sub-receita e multiplicado pelas gramas utilizadas.
 - Ciclos entre sub-receitas são detectados.
@@ -150,19 +170,25 @@ Implementado cálculo recursivo:
 
 A ficha técnica exibe custos dos componentes e custo total da receita.
 
-### Ordenação alfabética
+### **Ordenação alfabética**
 
 Na função `mostrarDetalhesReceita()` de `receitas.js`, os componentes da ficha técnica são ordenados alfabeticamente por JavaScript usando `.sort()` e `localeCompare("pt-BR")`.
 
 O `.order()` do Supabase não foi utilizado porque o nome exibido pode vir de duas relações diferentes: `ingredientes` ou `receitas`.
 
-## 7. Produção
+### **Melhorias futuras**
+
+- Poder editar o ingrediente de uma linha da ficha técnica.
+- Exibir a área de observações na ficha técnica.
+
+## **7. Produção**
 
 A produção utiliza a RPC:
 
 `confirmar_producao_com_baixa`
 
 Argumentos:
+
 - `p_receita_id`
 - `p_quantidade_receitas`
 - `p_quantidade_produzida`
@@ -170,11 +196,12 @@ Argumentos:
 - `p_observacoes`
 - `p_custo_total`
 
-### Baixa recursiva de estoque
+### **Baixa recursiva de estoque**
 
 **Implementada e testada com sucesso em 16/12/2026.**
 
 Quando uma receita contém sub-receitas:
+
 - A produção percorre todos os níveis da árvore de receitas.
 - Sub-receita por rendimento consome a ficha técnica inteira, multiplicada pela quantidade utilizada.
 - Sub-receita por gramas consome os ingredientes proporcionalmente ao peso total da sub-receita.
@@ -188,46 +215,94 @@ O usuário confirmou que a produção com sub-receita realizou corretamente as b
 
 **Não modificar essa RPC sem necessidade comprovada.**
 
-## 8. Lista de compras
+### **Melhoria futura**
 
-A funcionalidade de lista de compras já foi implementada e está funcionando.
+Quando um pacote novo for aberto durante uma produção:
 
-### Melhoria futura prioritária: seleção múltipla
+- O status do pacote deve mudar para `aberto`.
+- A data de abertura deve ser o dia da produção.
+- A data de validade deve ser calculada como dia da produção menos um dia.
 
-Objetivo: permitir selecionar mais de um item da lista de compras e executar uma mesma ação sobre todos os itens selecionados.
+Antes de implementar, conferir o fluxo atual de abertura de pacotes e a estrutura do banco.
 
-Requisitos:
-- Permitir selecionar vários ingredientes, utensílios e embalagens, conforme a estrutura atual da lista.
-- Permitir executar uma ação em lote.
-- Evitar precisar abrir e editar cada item individualmente.
-- Preservar o comportamento atual das ações individuais.
-- Analisar `js/lista-compras.js` e os arquivos relacionados antes de implementar.
-- Definir a ação em lote com base nas funcionalidades existentes, sem presumir a estrutura.
+## **8. Lista de compras**
 
-## 9. Outras áreas
+A funcionalidade de lista de compras está implementada e funcionando.
 
-- Agenda implementada.
+### **Funcionalidades existentes**
+
+- Adicionar ingredientes, utensílios e embalagens cadastrados.
+- Adicionar produtos avulsos para mercado, limpeza, higiene e outros.
+- Consolidar itens duplicados conforme categoria, produto e unidade.
+- Editar itens pendentes.
+- Excluir itens pendentes.
+- Marcar itens individualmente como comprados.
+- Registrar compras no estoque por meio da RPC `confirmar_item_lista_compras`.
+- Consultar histórico de compras.
+- Limpar histórico.
+- Imprimir listas separadas entre Confeitaria e Casa.
+
+### **Seleção múltipla**
+
+Concluída e testada
+
+Implementada localmente em `js/listaCompras.js`.
+
+Funcionalidades:
+
+- Selecionar itens individualmente por checkbox.
+- Selecionar todos os itens pendentes.
+- Exibir contador de itens selecionados.
+- Exibir os botões de ação somente quando houver seleção.
+- Marcar vários itens como comprados.
+- Excluir vários itens de uma vez.
+- Preservar as ações individuais existentes.
+
+Detalhes técnicos:
+
+- A seleção utiliza `Set` para armazenar os IDs.
+- A compra em lote reutiliza a RPC `confirmar_item_lista_compras`, processando um item por vez.
+- A exclusão em lote mantém os filtros `id`, `usuario_id` e `status = "pendente"`.
+- Falhas individuais são contabilizadas sem interromper o processamento dos demais itens.
+
+**Testes confirmados pelo usuário:**
+
+- Compra em lote: funcionando.
+- Atualização do estoque: funcionando.
+- Histórico de compras: funcionando.
+- Exclusão em lote: funcionando.
+- Ações individuais: funcionando.
+
+Não está pendente nenhuma implementação de seleção múltipla.
+
+## **9. Agenda, relatórios e movimentações**
+
+- Agenda de encomendas implementada.
 - Relatórios implementados.
 - Movimentações de estoque implementadas.
 - Histórico de produção preservado.
 
-## 10. Próximas implementações planejadas
+## **10. Próximas implementações planejadas**
 
-1. **Lista de compras:** permitir selecionar vários itens e realizar uma mesma ação em lote.
-2. **Pacotes de ingredientes:** permitir editar o valor/custo total do pacote diretamente na edição do pacote na lista de ingredientes.
+Ordem atual das melhorias:
 
-## 11. Regra principal de desenvolvimento
+1. **Pacotes de ingredientes:** permitir editar o valor/custo total do pacote diretamente na edição do pacote na lista de ingredientes.
+2. **Pacotes de ingredientes:** adicionar opção para duplicar um pacote existente.
+3. **Ficha técnica:** permitir editar o ingrediente de uma linha.
+4. **Produção:** ao abrir um pacote novo proveniente da produção, definir status aberto, data de abertura como dia da produção e validade como dia da produção menos um dia.
+5. **Ficha técnica:** exibir a área de observações.
+6. **Receitas cadastradas:** adicionar coluna de valor.
+7. **Categorias de receitas:** adicionar a categoria Pães.
 
-Antes de qualquer implementação, solicitar ou analisar o arquivo atual correspondente. Não utilizar versões antigas como se fossem necessariamente iguais às versões locais.
+## **11. Regra principal de desenvolvimento**
 
-Fazer uma alteração por vez, aguardar o teste e somente depois avançar para a próxima etapa.
+Antes de qualquer implementação:
 
-### Melhorias futuras
+1. Solicitar ou analisar o arquivo local atual correspondente.
+2. Conferir a estrutura real do banco quando a alteração depender dela.
+3. Identificar as funções e os trechos exatos que serão modificados.
+4. Fazer uma alteração pequena por vez.
+5. Aguardar o teste e a confirmação do usuário.
+6. Somente depois avançar para a próxima etapa.
 
-1. **Editar o valor do pacote:** ao editar um pacote na lista de ingredientes, permitir alterar também seu valor/custo total.
-
-2. **Duplicar pacotes:** na lista de pacotes de um ingrediente, adicionar uma opção para duplicar um pacote existente, aproveitando seus dados para cadastrar outro pacote sem preencher tudo novamente. Permitir revisar e ajustar os campos antes de salvar.
-
-3. Preservar o histórico de compras e os cálculos de custo durante essas alterações.
-
-4. Poder editar o ingrediente da ficha técnica.
+**Nunca utilizar versões antigas como se fossem necessariamente iguais às versões locais.**

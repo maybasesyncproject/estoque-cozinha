@@ -5,6 +5,7 @@ let ingredientes = [];
 let utensilios = [];
 let embalagens = [];
 let itemEmEdicao = null;
+let itensSelecionados = new Set();
 
 export async function iniciarListaCompras() {
     const container = document.getElementById("conteudoListaCompras");
@@ -112,10 +113,57 @@ export async function iniciarListaCompras() {
         .addEventListener("submit", salvarItemLista);
 
     document.getElementById("itensPendentesLista")
+    .addEventListener("change", evento => {
+        if (evento.target.matches("[data-selecionar-item]")) {
+            const id = evento.target.dataset.selecionarItem;
+
+            if (evento.target.checked) {
+                itensSelecionados.add(id);
+            } else {
+                itensSelecionados.delete(id);
+            }
+
+            atualizarControlesSelecao();
+        }
+
+        if (evento.target.matches("[data-selecionar-todos]")) {
+            const checkboxes = document.querySelectorAll(
+                "[data-selecionar-item]"
+            );
+
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = evento.target.checked;
+
+                if (checkbox.checked) {
+                    itensSelecionados.add(checkbox.dataset.selecionarItem);
+                } else {
+                    itensSelecionados.delete(checkbox.dataset.selecionarItem);
+                }
+            });
+
+            atualizarControlesSelecao();
+        }
+    });
+
+    document.getElementById("itensPendentesLista")
         .addEventListener("click", evento => {
+
+            const botaoComprarSelecionados = evento.target.closest("#comprarSelecionados");
+            const botaoExcluirSelecionados = evento.target.closest("#excluirSelecionados");
             const botaoComprar = evento.target.closest("[data-comprar-item]");
             const botaoEditar = evento.target.closest("[data-editar-item]");
             const botaoExcluir = evento.target.closest("[data-excluir-item]");
+
+            
+            if (botaoComprarSelecionados) {
+                comprarItensSelecionados();
+                return;
+            }
+
+            if (botaoExcluirSelecionados) {
+                excluirItensSelecionados();
+                return;
+            }
 
             if (botaoComprar) {
                 confirmarCompraItem(botaoComprar.dataset.comprarItem, botaoComprar);
@@ -323,63 +371,93 @@ async function carregarPendentes() {
     if (!data?.length) {
         container.innerHTML = "<p>Nenhum item pendente.</p>";
         return;
-    }
+            }
+        container.innerHTML = `
+            <div style="margin-bottom: 15px;">
+                <label>
+                    <input type="checkbox" data-selecionar-todos>
+                    Selecionar todos
+                </label>
 
-    container.innerHTML = `
-        <div class="tabela-responsiva">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Produto</th>
-                        <th>Categoria</th>
-                        <th>Quantidade</th>
-                        <th>Valor unitário/kg</th>
-                        <th>Subtotal</th>
-                        <th>Observações</th>
-                        <th>Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${data.map(item => `
+                <span id="contadorSelecionados" style="margin-left: 12px;">
+                    0 selecionados
+                </span>
+
+                <div id="acoesSelecao" style="display: none; margin-top: 12px;">
+                    <button type="button" class="btn" id="comprarSelecionados">
+                        Marcar selecionados como comprados
+                    </button>
+
+                    <button type="button" class="btn" id="excluirSelecionados">
+                        Excluir selecionados
+                    </button>
+                </div>
+            </div>
+
+            <div class="tabela-responsiva">
+                <table>
+                    <thead>
                         <tr>
-                            <td>${escaparHTML(item.nome_produto)}</td>
-                            <td>${escaparHTML(item.categoria)}</td>
-                            <td>${item.quantidade} ${escaparHTML(item.unidade || "")}</td>
-                            <td>${formatarValor(item.valor_unitario)}</td>
-                            <td>${formatarValor(
-                                item.valor_unitario === null
-                                    ? null
-                                    : Number(item.quantidade) *
-                                    (item.unidade?.toLowerCase() === "g" ? 0.001 : 1) *
-                                    Number(item.valor_unitario))}
-                            </td>
-                            <td>${escaparHTML(item.observacoes || "")}</td>
-                            <td>
-                                <button
-                                    type="button"
-                                    class="btn"
-                                    data-comprar-item="${item.id}">
-                                    Comprado
-                                </button>
-                                <button
-                                    type="button"
-                                    class="btn"
-                                    data-editar-item="${item.id}">
-                                    Editar
-                                </button>
-                                <button
-                                    type="button"
-                                    class="btn"
-                                    data-excluir-item="${item.id}">
-                                    Excluir
-                                </button>
-                            </td>
+                            <th>Selecionar</th>
+                            <th>Produto</th>
+                            <th>Categoria</th>
+                            <th>Quantidade</th>
+                            <th>Valor unitário/kg</th>
+                            <th>Subtotal</th>
+                            <th>Observações</th>
+                            <th>Ações</th>
                         </tr>
-                    `).join("")}
-                </tbody>
-            </table>
-        </div>
-    `;
+                    </thead>
+                    <tbody>
+                        ${data.map(item => `
+                            <tr>
+                                <td>
+                                    <input
+                                        type="checkbox"
+                                        data-selecionar-item="${item.id}"
+                                        ${itensSelecionados.has(item.id) ? "checked" : ""}
+                                    >
+                                </td>
+                                <td>${escaparHTML(item.nome_produto)}</td>
+                                <td>${escaparHTML(item.categoria)}</td>
+                                <td>${item.quantidade} ${escaparHTML(item.unidade || "")}</td>
+                                <td>${formatarValor(item.valor_unitario)}</td>
+                                <td>${formatarValor(
+                                    item.valor_unitario === null
+                                        ? null
+                                        : Number(item.quantidade) *
+                                        (item.unidade?.toLowerCase() === "g" ? 0.001 : 1) *
+                                        Number(item.valor_unitario)
+                                )}</td>
+                                <td>${escaparHTML(item.observacoes || "")}</td>
+                                <td>
+                                    <button
+                                        type="button"
+                                        class="btn"
+                                        data-comprar-item="${item.id}">
+                                        Comprado
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn"
+                                        data-editar-item="${item.id}">
+                                        Editar
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn"
+                                        data-excluir-item="${item.id}">
+                                        Excluir
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                </table>
+            </div>
+        `;
+
+        atualizarControlesSelecao();
 }
 
 async function confirmarCompraItem(id, botao) {
@@ -407,6 +485,43 @@ async function confirmarCompraItem(id, botao) {
     await carregarIngredientesSemEstoque();
 
     alert("Compra confirmada e estoque atualizado.");
+}
+
+async function comprarItensSelecionados() {
+    const ids = [...itensSelecionados];
+
+    if (!ids.length) return;
+
+    if (!confirm(`Confirma a compra de ${ids.length} itens selecionados?`)) {
+        return;
+    }
+
+    let sucessos = 0;
+    let falhas = 0;
+
+    for (const id of ids) {
+        const { error } = await supabaseClient.rpc(
+            "confirmar_item_lista_compras",
+            { p_lista_id: id }
+        );
+
+        if (error) {
+            console.error(`Erro ao comprar item ${id}:`, error);
+            falhas++;
+        } else {
+            sucessos++;
+            itensSelecionados.delete(id);
+        }
+    }
+
+    await carregarPendentes();
+    await carregarIngredientesSemEstoque();
+    await carregarHistoricoCompras();
+
+    alert(
+        `${sucessos} item(ns) comprado(s).` +
+        (falhas ? ` ${falhas} item(ns) não puderam ser comprados.` : "")
+    );
 }
 
 async function prepararEdicaoItem(id) {
@@ -478,6 +593,44 @@ async function excluirItemLista(id) {
     await carregarPendentes();
 
     alert("Item excluído da lista.");
+}
+
+async function excluirItensSelecionados() {
+    const usuario = window.usuarioAtual;
+    const ids = [...itensSelecionados];
+
+    if (!usuario?.id || !ids.length) return;
+
+    if (!confirm(`Deseja excluir ${ids.length} itens selecionados?`)) {
+        return;
+    }
+
+    let sucessos = 0;
+    let falhas = 0;
+
+    for (const id of ids) {
+        const { error } = await supabaseClient
+            .from("lista_compras")
+            .delete()
+            .eq("id", id)
+            .eq("usuario_id", usuario.id)
+            .eq("status", "pendente");
+
+        if (error) {
+            console.error(`Erro ao excluir item ${id}:`, error);
+            falhas++;
+        } else {
+            sucessos++;
+            itensSelecionados.delete(id);
+        }
+    }
+
+    await carregarPendentes();
+
+    alert(
+        `${sucessos} item(ns) excluído(s).` +
+        (falhas ? ` ${falhas} item(ns) não puderam ser excluídos.` : "")
+    );
 }
 
 
@@ -916,4 +1069,30 @@ async function imprimirListaCompras() {
     `);
 
     janela.document.close();
+}
+
+function atualizarControlesSelecao() {
+    const contador = document.getElementById("contadorSelecionados");
+    const selecionarTodos = document.querySelector(
+        "[data-selecionar-todos]"
+    );
+    const acoesSelecao = document.getElementById("acoesSelecao");
+
+    if (!contador || !selecionarTodos) return;
+
+    const checkboxes = document.querySelectorAll(
+        "[data-selecionar-item]"
+    );
+
+    const total = checkboxes.length;
+    const selecionados = itensSelecionados.size;
+
+    contador.textContent = `${selecionados} selecionados`;
+    acoesSelecao.style.display = selecionados > 0 ? "block" : "none";
+
+    selecionarTodos.checked =
+        total > 0 && selecionados === total;
+
+    selecionarTodos.indeterminate =
+        selecionados > 0 && selecionados < total;
 }
