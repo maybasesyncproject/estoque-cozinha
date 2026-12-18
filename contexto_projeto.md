@@ -287,7 +287,6 @@ Não está pendente nenhuma implementação de seleção múltipla.
 Ordem atual das melhorias:
 
 3. **Ficha técnica:** permitir editar o ingrediente de uma linha.
-4. **Produção:** ao abrir um pacote novo proveniente da produção, definir status aberto, data de abertura como dia da produção e validade como dia da produção menos um dia.
 5. **Ficha técnica:** exibir a área de observações.
 6. **Receitas cadastradas:** adicionar coluna de valor.
 7. **Categorias de receitas:** adicionar a categoria Pães.
