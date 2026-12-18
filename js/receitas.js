@@ -6,6 +6,7 @@ let ingredientesDisponiveis = [];
 let receitaEmEdicaoId = null;
 let componenteEmEdicaoId = null;
 let comprasIngredientes = [];
+let atualizacaoTabela = 0;
 
 export async function iniciarReceitas() {
     renderizarReceitas();
@@ -654,7 +655,9 @@ function alternarTipoComponente() {
 }
 
 
-function renderizarTabela() {
+
+async function renderizarTabela() {
+    const atualizacaoAtual = ++atualizacaoTabela;
     const container = document.getElementById("listaReceitas");
 
     if (!container) return;
@@ -674,6 +677,18 @@ function renderizarTabela() {
     }
 
     container.innerHTML = `
+        <p class="lista-vazia">Calculando valores...</p>
+    `;
+
+    const custos = await Promise.all(
+        filtradas.map(receita =>
+            calcularCustoReceita(receita.id)
+        )
+    );
+
+    if (atualizacaoAtual !== atualizacaoTabela) return;
+
+    container.innerHTML = `
         <div class="tabela-container">
             <table>
                 <thead>
@@ -682,26 +697,41 @@ function renderizarTabela() {
                         <th>Categoria</th>
                         <th>Peso total</th>
                         <th>Rendimento</th>
+                        <th>Valor</th>
                         <th>Ficha técnica</th>
                         <th>Ações</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    ${filtradas.map(receita => `
+                    ${filtradas.map((receita, index) => `
                         <tr>
                             <td><strong>${escaparHTML(receita.nome)}</strong></td>
+
                             <td>${escaparHTML(receita.categoria || "-")}</td>
+
                             <td>
                                 ${receita.peso_total_g == null
-            ? "-"
-            : formatarQuantidade(receita.peso_total_g) + " g"
-        }
+                                    ? "-"
+                                    : formatarQuantidade(receita.peso_total_g) + " g"
+                                }
                             </td>
+
                             <td>
                                 ${formatarQuantidade(receita.rendimento_quantidade)}
                                 ${escaparHTML(receita.rendimento_unidade)}
                             </td>
+
+                            <td>
+                                ${custos[index] === null
+                                    ? "Indisponível"
+                                    : custos[index].toLocaleString("pt-BR", {
+                                        style: "currency",
+                                        currency: "BRL"
+                                    })
+                                }
+                            </td>
+
                             <td>
                                 <button
                                     class="btn btn-secundario"
@@ -709,16 +739,20 @@ function renderizarTabela() {
                                     Ver ficha técnica
                                 </button>
                             </td>
+
                             <td>
-                            <button class="btn btn-secundario"
-                                data-editar="${receita.id}">
-                                Editar
-                            </button>
-                            <button class="btn btn-perigo"
-                                data-inativar="${receita.id}">
-                                Excluir
-                            </button>
-                        </td>
+                                <button
+                                    class="btn btn-secundario"
+                                    data-editar="${receita.id}">
+                                    Editar
+                                </button>
+
+                                <button
+                                    class="btn btn-perigo"
+                                    data-inativar="${receita.id}">
+                                    Excluir
+                                </button>
+                            </td>
                         </tr>
                     `).join("")}
                 </tbody>
@@ -731,17 +765,20 @@ function renderizarTabela() {
             mostrarDetalhesReceita(botao.dataset.receita);
         });
     });
+
     container.querySelectorAll("[data-editar]").forEach(botao => {
         botao.addEventListener("click", () => {
             editarReceita(botao.dataset.editar);
         });
     });
+
     container.querySelectorAll("[data-inativar]").forEach(botao => {
-    botao.addEventListener("click", () => {
-        excluirReceita(botao.dataset.inativar);
+        botao.addEventListener("click", () => {
+            excluirReceita(botao.dataset.inativar);
+        });
     });
-});
 }
+
 
 function editarReceita(id) {
     const receita = receitasCarregadas.find(item => item.id === id);

@@ -284,10 +284,6 @@ Não está pendente nenhuma implementação de seleção múltipla.
 
 ## **10. Próximas implementações planejadas**
 
-Ordem atual das melhorias:
-
-1. **Receitas cadastradas:** adicionar coluna de valor.
-
 ## **11. Regra principal de desenvolvimento**
 
 Antes de qualquer implementação:
