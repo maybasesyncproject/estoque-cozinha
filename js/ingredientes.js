@@ -613,6 +613,12 @@ function renderizarTabela() {
         });
     });
 
+    container.querySelectorAll("[data-duplicar-unidade]").forEach(botao => {
+    botao.addEventListener("click", () => {
+        duplicarUnidade(botao.dataset.duplicarUnidade);
+        });
+    });
+
     container.querySelectorAll("[data-excluir-unidade]").forEach(botao => {
         botao.addEventListener("click", () => {
             excluirUnidade(botao.dataset.excluirUnidade);
@@ -662,6 +668,11 @@ function renderizarEmbalagens(ingrediente) {
                                 <button class="btn btn-secundario"
                                     data-editar-unidade="${unidade.id}">
                                     Editar
+                                </button>
+
+                                <button class="btn btn-secundario"
+                                    data-duplicar-unidade="${unidade.id}">
+                                    Duplicar
                                 </button>
 
                                 ${unidade.situacao === "fechado" ? `
@@ -745,6 +756,14 @@ function editarUnidade(idUnidade) {
                 </div>
 
                 <div class="campo">
+                    <label>Custo total do pacote (R$)</label>
+                    <input type="number" name="custo_total"
+                        min="0" step="0.01"
+                        placeholder="Ex.: 12.90"
+                        value="${unidade.custo_total ?? ""}">
+                </div>
+
+                <div class="campo">
                     <label>Situação</label>
                     <select name="situacao" required>
                         <option value="fechado" ${unidade.situacao === "fechado" ? "selected" : ""}>Fechado</option>
@@ -818,6 +837,201 @@ function editarUnidade(idUnidade) {
     editor.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
+
+function duplicarUnidade(idUnidade) {
+    const resultado = localizarUnidade(idUnidade);
+
+    if (!resultado) {
+        mostrarErro("Pacote não encontrado.");
+        return;
+    }
+
+    const { ingrediente, unidade } = resultado;
+
+    const editor = document.getElementById(
+        `editorUnidade-${ingrediente.id}`
+    );
+
+    if (!editor) return;
+
+    editor.innerHTML = `
+        <div class="painel" style="margin-top:20px;">
+            <h3>Duplicar pacote ou pote</h3>
+
+            <form id="formDuplicarUnidade" class="formulario">
+                <div class="campo">
+                    <label>Ingrediente</label>
+                    <input type="text"
+                        value="${escaparHTML(ingrediente.nome)}"
+                        disabled>
+                </div>
+
+                <div class="campo">
+                    <label>Marca</label>
+                    <input type="text" name="marca"
+                        value="${escaparHTML(unidade.marca || "")}">
+                </div>
+
+                <div class="campo">
+                    <label>Quantidade (${escaparHTML(ingrediente.unidade_base)})</label>
+                    <input type="number" name="quantidade"
+                        min="0.001" step="any"
+                        value="${escaparHTML(unidade.quantidade)}"
+                        required>
+                </div>
+
+                <div class="campo">
+                    <label>Custo total do pacote (R$)</label>
+                    <input type="number" name="custo_total"
+                        min="0" step="0.01"
+                        value="${unidade.custo_total ?? ""}">
+                </div>
+
+                <div class="campo">
+                    <label>Situação</label>
+                    <select name="situacao" required>
+                        <option value="fechado" ${unidade.situacao === "fechado" ? "selected" : ""}>Fechado</option>
+                        <option value="aberto" ${unidade.situacao === "aberto" ? "selected" : ""}>Aberto</option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label>Tipo de armazenamento</label>
+                    <select name="tipo_armazenamento">
+                        <option value="">Selecione</option>
+                        <option value="Ambiente" ${unidade.tipo_armazenamento === "Ambiente" ? "selected" : ""}>Ambiente</option>
+                        <option value="Geladeira" ${unidade.tipo_armazenamento === "Geladeira" ? "selected" : ""}>Geladeira</option>
+                        <option value="Freezer" ${unidade.tipo_armazenamento === "Freezer" ? "selected" : ""}>Freezer</option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label>Localização</label>
+                    <input type="text" name="localizacao"
+                        value="${escaparHTML(unidade.localizacao || "")}">
+                </div>
+
+                <div class="campo">
+                    <label>Validade</label>
+                    <input type="date" name="validade"
+                        value="${escaparHTML(unidade.validade || "")}">
+                </div>
+
+                <div class="campo">
+                    <label>Data de abertura</label>
+                    <input type="date" name="data_abertura"
+                        value="${unidade.situacao === "aberto" ? obterDataAtual() : ""}">
+                </div>
+
+                <div class="campo">
+                    <label>Observações / Lote</label>
+                    <input type="text" name="observacoes"
+                        value="${escaparHTML(unidade.observacoes || "")}">
+                </div>
+
+                <div class="acoes">
+                    <button type="submit" class="btn btn-principal">
+                        Criar novo pacote
+                    </button>
+
+                    <button type="button"
+                        class="btn btn-secundario"
+                        id="cancelarDuplicacaoUnidade">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    `;
+
+    const linha = document.getElementById(
+        `linhaEmbalagens-${ingrediente.id}`
+    );
+
+    if (linha) linha.style.display = "table-row";
+
+    document.getElementById("formDuplicarUnidade")
+        .addEventListener("submit", evento => {
+            cadastrarUnidadeDuplicada(
+                evento,
+                ingrediente.id
+            );
+        });
+
+    document.getElementById("cancelarDuplicacaoUnidade")
+        .addEventListener("click", () => {
+            editor.innerHTML = "";
+        });
+
+    editor.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+}
+
+async function cadastrarUnidadeDuplicada(evento, ingredienteId) {
+    evento.preventDefault();
+
+    const usuario = window.usuarioAtual;
+
+    if (!usuario) {
+        mostrarErro("Usuário não identificado.");
+        return;
+    }
+
+    const formulario = evento.currentTarget;
+    const dados = new FormData(formulario);
+
+    const quantidade = Number(dados.get("quantidade"));
+    const custoInformado = String(dados.get("custo_total") ?? "").trim();
+    const custoTotal = custoInformado === "" ? null : Number(custoInformado);
+
+    if (!Number.isFinite(quantidade) || quantidade <= 0) {
+        mostrarErro("Informe uma quantidade válida.");
+        return;
+    }
+
+    if (custoTotal !== null && (!Number.isFinite(custoTotal) || custoTotal < 0)) {
+        mostrarErro("Informe um custo válido.");
+        return;
+    }
+
+    const situacao = dados.get("situacao");
+
+    const parametros = {
+        p_ingrediente_id: ingredienteId,
+        p_marca: String(dados.get("marca") || "").trim() || null,
+        p_quantidade: quantidade,
+        p_custo_total: custoTotal,
+        p_situacao: situacao,
+        p_tipo_armazenamento: dados.get("tipo_armazenamento") || null,
+        p_localizacao: String(dados.get("localizacao") || "").trim() || null,
+        p_validade: dados.get("validade") || null,
+        p_data_abertura: situacao === "aberto"
+            ? (dados.get("data_abertura") || obterDataAtual())
+            : null,
+        p_observacoes: String(dados.get("observacoes") || "").trim() || null,
+        p_data_compra: obterDataAtual()
+    };
+
+    const { data, error } = await supabaseClient.rpc(
+        "cadastrar_pacote_com_compra",
+        parametros
+    );
+
+    if (error || !data) {
+        console.error("Erro ao duplicar pacote:", error);
+        mostrarErro("Não foi possível duplicar o pacote.");
+        return;
+    }
+
+    formulario.reset();
+
+    mostrarSucesso("Pacote duplicado com sucesso.");
+
+    await carregarIngredientes();
+}
+
 async function salvarEdicaoUnidade(evento, idUnidade) {
     evento.preventDefault();
 
@@ -834,8 +1048,21 @@ async function salvarEdicaoUnidade(evento, idUnidade) {
     const quantidade = Number(form.get("quantidade"));
     const situacao = form.get("situacao");
 
+    const custoInformado = String(form.get("custo_total") ?? "").trim();
+    const custoTotal = custoInformado === ""
+        ? null
+        : Number(custoInformado);
+
     if (!Number.isFinite(quantidade) || quantidade <= 0) {
         mostrarErro("Informe uma quantidade válida.");
+        return;
+    }
+
+    if (
+        custoTotal !== null &&
+        (!Number.isFinite(custoTotal) || custoTotal < 0)
+    ) {
+        mostrarErro("Informe um custo válido.");
         return;
     }
 
@@ -866,6 +1093,20 @@ async function salvarEdicaoUnidade(evento, idUnidade) {
         return;
     }
 
+    const { error: erroCusto } = await supabaseClient.rpc(
+        "atualizar_custo_pacote",
+        {
+            p_unidade_estoque_id: idUnidade,
+            p_custo_total: custoTotal
+        }
+    );
+
+    if (erroCusto) {
+        console.error("Erro ao atualizar custo do pacote:", erroCusto);
+        mostrarErro("Os dados do pacote foram salvos, mas não foi possível atualizar o custo.");
+        return;
+    }
+
     const resultado = localizarUnidade(idUnidade);
     const ingredienteId = resultado?.ingrediente.id;
 
@@ -878,6 +1119,7 @@ async function salvarEdicaoUnidade(evento, idUnidade) {
         if (linha) linha.style.display = "table-row";
     }
 }
+
 
 async function excluirUnidade(idUnidade) {
     const usuario = window.usuarioAtual;
