@@ -286,8 +286,6 @@ Não está pendente nenhuma implementação de seleção múltipla.
 
 Ordem atual das melhorias:
 
-1. **Pacotes de ingredientes:** permitir editar o valor/custo total do pacote diretamente na edição do pacote na lista de ingredientes.
-2. **Pacotes de ingredientes:** adicionar opção para duplicar um pacote existente.
 3. **Ficha técnica:** permitir editar o ingrediente de uma linha.
 4. **Produção:** ao abrir um pacote novo proveniente da produção, definir status aberto, data de abertura como dia da produção e validade como dia da produção menos um dia.
 5. **Ficha técnica:** exibir a área de observações.
