@@ -72,21 +72,6 @@ Funcionalidades implementadas:
 - Priorizar pacotes abertos nas baixas.
 - Excluir pacotes zerados quando aplicável, sem excluir o ingrediente principal.
 
-### **Melhorias futuras**
-
-**1. Editar o valor do pacote na lista de ingredientes**
-
-- Ao abrir a edição de um pacote, permitir alterar também o campo de valor/custo total do pacote.
-- Conferir o formulário, a função de atualização e a estrutura atual do banco antes de implementar.
-- Preservar o histórico de compras e os cálculos de custo.
-
-**2. Duplicar pacotes**
-
-- Na lista de pacotes de um ingrediente, adicionar uma opção para duplicar um pacote existente.
-- Aproveitar os dados do pacote original para preencher o formulário de um novo pacote.
-- Permitir revisar e ajustar os campos antes de salvar.
-- Não duplicar registros de histórico ou movimentações.
-
 ## **4. Compras de ingredientes e custos**
 
 Tabela `compras_ingredientes` possui, entre outros campos:
@@ -176,11 +161,6 @@ Na função `mostrarDetalhesReceita()` de `receitas.js`, os componentes da ficha
 
 O `.order()` do Supabase não foi utilizado porque o nome exibido pode vir de duas relações diferentes: `ingredientes` ou `receitas`.
 
-### **Melhorias futuras**
-
-- Poder editar o ingrediente de uma linha da ficha técnica.
-- Exibir a área de observações na ficha técnica.
-
 ## **7. Produção**
 
 A produção utiliza a RPC:
@@ -195,35 +175,7 @@ Argumentos:
 - `p_unidade_produzida`
 - `p_observacoes`
 - `p_custo_total`
-
 ### **Baixa recursiva de estoque**
-
-**Implementada e testada com sucesso em 16/12/2026.**
-
-Quando uma receita contém sub-receitas:
-
-- A produção percorre todos os níveis da árvore de receitas.
-- Sub-receita por rendimento consome a ficha técnica inteira, multiplicada pela quantidade utilizada.
-- Sub-receita por gramas consome os ingredientes proporcionalmente ao peso total da sub-receita.
-- Ingredientes repetidos são consolidados antes da baixa.
-- A baixa considera os pacotes abertos primeiro.
-- Mantém histórico em `producao_consumos` e `movimentacoes`.
-- Preserva a proteção contra estoque insuficiente.
-- Detecta ciclos entre sub-receitas.
-
-O usuário confirmou que a produção com sub-receita realizou corretamente as baixas e registrou o histórico.
-
-**Não modificar essa RPC sem necessidade comprovada.**
-
-### **Melhoria futura**
-
-Quando um pacote novo for aberto durante uma produção:
-
-- O status do pacote deve mudar para `aberto`.
-- A data de abertura deve ser o dia da produção.
-- A data de validade deve ser calculada como dia da produção menos um dia.
-
-Antes de implementar, conferir o fluxo atual de abertura de pacotes e a estrutura do banco.
 
 ## **8. Lista de compras**
 
@@ -242,39 +194,6 @@ A funcionalidade de lista de compras está implementada e funcionando.
 - Limpar histórico.
 - Imprimir listas separadas entre Confeitaria e Casa.
 
-### **Seleção múltipla**
-
-Concluída e testada
-
-Implementada localmente em `js/listaCompras.js`.
-
-Funcionalidades:
-
-- Selecionar itens individualmente por checkbox.
-- Selecionar todos os itens pendentes.
-- Exibir contador de itens selecionados.
-- Exibir os botões de ação somente quando houver seleção.
-- Marcar vários itens como comprados.
-- Excluir vários itens de uma vez.
-- Preservar as ações individuais existentes.
-
-Detalhes técnicos:
-
-- A seleção utiliza `Set` para armazenar os IDs.
-- A compra em lote reutiliza a RPC `confirmar_item_lista_compras`, processando um item por vez.
-- A exclusão em lote mantém os filtros `id`, `usuario_id` e `status = "pendente"`.
-- Falhas individuais são contabilizadas sem interromper o processamento dos demais itens.
-
-**Testes confirmados pelo usuário:**
-
-- Compra em lote: funcionando.
-- Atualização do estoque: funcionando.
-- Histórico de compras: funcionando.
-- Exclusão em lote: funcionando.
-- Ações individuais: funcionando.
-
-Não está pendente nenhuma implementação de seleção múltipla.
-
 ## **9. Agenda, relatórios e movimentações**
 
 - Agenda de encomendas implementada.
@@ -282,9 +201,8 @@ Não está pendente nenhuma implementação de seleção múltipla.
 - Movimentações de estoque implementadas.
 - Histórico de produção preservado.
 
-## **10. Próximas implementações planejadas**
 
-## **11. Regra principal de desenvolvimento**
+## **10. Regra principal de desenvolvimento**
 
 Antes de qualquer implementação:
 

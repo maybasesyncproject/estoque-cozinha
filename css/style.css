@@ -659,6 +659,19 @@ tbody tr:last-child td {
     color: var(--cor-erro);
 }
 
+/* RESULTADO DA CALCULADORA DE MARGEM */
+
+.resultado-margem {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--cor-borda);
+    line-height: 1.6;
+}
+
+.resultado-margem p {
+    margin: 6px 0;
+}
+
 /* ========================================
    AGENDA E CALENDÁRIO
 ======================================== */
@@ -1112,3 +1125,4 @@ tbody tr:last-child td {
         grid-template-columns: 1fr;
     }
 }
+

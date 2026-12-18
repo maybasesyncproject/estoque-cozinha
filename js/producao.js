@@ -48,6 +48,36 @@ function renderizarProducao() {
         <div id="resultadoProducao"></div>
 
         <div class="painel">
+            <h2>Calculadora de preço e margem</h2>
+
+            <div class="grade-form-encomenda">
+                <div class="campo-encomenda">
+                    <label for="custoProdutoMargem">Custo de produção (R$)</label>
+                    <input type="number" id="custoProdutoMargem"
+                        min="0.01" step="0.01" placeholder="Ex.: 4,50">
+                </div>
+
+                <div class="campo-encomenda">
+                    <label for="margemDesejada">Margem desejada (%)</label>
+                    <input type="number" id="margemDesejada"
+                        min="0" max="99.99" step="0.01"
+                        placeholder="Ex.: 50">
+                </div>
+
+                <div class="campo-encomenda">
+                    <label for="precoVendaMargem">Preço de venda (R$)</label>
+                    <input type="number" id="precoVendaMargem"
+                        min="0.01" step="0.01"
+                        placeholder="Ex.: 9,00">
+                </div>
+            </div>
+
+            <div id="resultadoMargem" class="resultado-margem">
+                Informe o custo e a margem desejada ou o preço de venda.
+            </div>
+        </div>
+        
+        <div class="painel">
             <h2>Histórico de produções</h2>
 
             <div id="historicoProducao">
@@ -56,8 +86,70 @@ function renderizarProducao() {
         </div>
     `;
 
-    document.getElementById("formSelecionarProducao")
+       document.getElementById("formSelecionarProducao")
         .addEventListener("submit", calcularProducao);
+
+    const custo = document.getElementById("custoProdutoMargem");
+    const margem = document.getElementById("margemDesejada");
+    const preco = document.getElementById("precoVendaMargem");
+
+    function calcularMargem(origem) {
+        const valorCusto = Number(custo.value);
+        const resultado = document.getElementById("resultadoMargem");
+
+        if (!custo.value || !Number.isFinite(valorCusto) || valorCusto <= 0) {
+            resultado.textContent = "Informe um custo de produção válido.";
+            return;
+        }
+
+        let valorPreco;
+        let valorMargem;
+
+        if (origem === "margem") {
+            if (margem.value === "") {
+                resultado.textContent = "Informe a margem desejada.";
+                return;
+            }
+
+            valorMargem = Number(margem.value);
+
+            if (!Number.isFinite(valorMargem) || valorMargem < 0 || valorMargem >= 100) {
+                resultado.textContent = "A margem deve ser maior ou igual a 0% e menor que 100%.";
+                return;
+            }
+
+            valorPreco = valorCusto / (1 - valorMargem / 100);
+            preco.value = valorPreco.toFixed(2);
+        } else if (origem === "preco") {
+            if (preco.value === "") {
+                resultado.textContent = "Informe o preço de venda.";
+                return;
+            }
+
+            valorPreco = Number(preco.value);
+
+            if (!Number.isFinite(valorPreco) || valorPreco <= 0) {
+                resultado.textContent = "Informe um preço de venda válido.";
+                return;
+            }
+
+            valorMargem = ((valorPreco - valorCusto) / valorPreco) * 100;
+            margem.value = valorMargem.toFixed(2);
+        } else {
+            return;
+        }
+
+        const lucro = valorPreco - valorCusto;
+
+        resultado.innerHTML = `
+            <p><strong>Preço de venda:</strong> R$ ${valorPreco.toFixed(2).replace(".", ",")}</p>
+            <p><strong>Margem sobre o preço:</strong> ${valorMargem.toFixed(2).replace(".", ",")}%</p>
+            <p><strong>Lucro por unidade:</strong> R$ ${lucro.toFixed(2).replace(".", ",")}</p>
+        `;
+    }
+
+    margem.addEventListener("input", () => calcularMargem("margem"));
+    preco.addEventListener("input", () => calcularMargem("preco"));
 }
 
 async function carregarDados() {
