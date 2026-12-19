@@ -849,7 +849,13 @@ async function mostrarDetalhesReceita(receitaId) {
 
     container.innerHTML = `
         <div class="painel">
-            <h2>Ficha técnica: ${escaparHTML(receita.nome)}</h2>
+           <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <h2>Ficha técnica: ${escaparHTML(receita.nome)}</h2>
+
+                <button type="button" class="btn btn-secundario" id="imprimirFichaTecnica">
+                    Imprimir ficha técnica
+                </button>
+            </div>
             <p class="lista-vazia">Carregando ingredientes...</p>
         </div>
     `;
@@ -943,8 +949,13 @@ async function mostrarDetalhesReceita(receitaId) {
 
     container.innerHTML = `
         <div class="painel">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
             <h2>Ficha técnica: ${escaparHTML(receita.nome)}</h2>
 
+            <button type="button" class="btn btn-secundario" id="imprimirFichaTecnica">
+                Imprimir ficha técnica
+            </button>
+        </div>
             <p class="texto-secundario">
                 Rendimento:
                 ${formatarQuantidade(receita.rendimento_quantidade)}
@@ -1059,6 +1070,19 @@ async function mostrarDetalhesReceita(receitaId) {
             <p style="white-space: pre-wrap; margin-top: 10px;">${escaparHTML(receita.observacoes || "")}</p>
         </div>
     `;
+
+    const botaoImprimir = document.getElementById("imprimirFichaTecnica");
+
+    if (botaoImprimir) {
+        botaoImprimir.addEventListener("click", () => {
+            imprimirFichaTecnica(
+                receita,
+                ingredientes,
+                custosComponentes,
+                custoTotalReceita
+            );
+        });
+    }
 
     container.querySelectorAll("[data-excluir]").forEach(botao => {
         botao.addEventListener("click", () => {
@@ -1184,4 +1208,165 @@ function mostrarMensagem(texto, tipo) {
             ${escaparHTML(texto)}
         </div>
     `;
+}
+
+function imprimirFichaTecnica(receita, ingredientes, custosComponentes, custoTotalReceita) {
+    const janela = window.open("", "_blank");
+
+    if (!janela) {
+        alert("Permita a abertura de janelas para imprimir.");
+        return;
+    }
+
+    const formatarDinheiro = valor => {
+        if (valor === null || valor === undefined) {
+            return "Sem custo";
+        }
+
+        return Number(valor).toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL"
+        });
+    };
+
+    const linhas = ingredientes.map((item, index) => {
+        const nome = item.sub_receita_id
+            ? item.sub_receita?.nome || "Sub-receita"
+            : item.ingredientes?.nome || "Ingrediente";
+
+        const unidade = item.sub_receita_id
+            ? item.unidade_utilizada === "g"
+                ? "g"
+                : item.sub_receita?.rendimento_unidade || ""
+            : item.ingredientes?.unidade_base || "";
+
+        return `
+            <tr>
+                <td>${escaparHTML(nome)}</td>
+                <td>${formatarQuantidade(item.quantidade)} ${escaparHTML(unidade)}</td>
+                <td>${formatarDinheiro(custosComponentes[index])}</td>
+                <td>${escaparHTML(item.observacoes || "-")}</td>
+            </tr>
+        `;
+    }).join("");
+
+    janela.document.write(`
+        <!DOCTYPE html>
+        <html lang="pt-BR">
+        <head>
+            <meta charset="UTF-8">
+            <title>Ficha técnica - ${escaparHTML(receita.nome)}</title>
+
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    padding: 25px;
+                    color: #222;
+                }
+
+                h1 {
+                    margin-bottom: 8px;
+                }
+
+                h2 {
+                    margin-top: 25px;
+                    border-bottom: 1px solid #999;
+                    padding-bottom: 8px;
+                }
+
+                p {
+                    line-height: 1.5;
+                }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-top: 15px;
+                }
+
+                th, td {
+                    border: 1px solid #ccc;
+                    padding: 9px;
+                    text-align: left;
+                }
+
+                th {
+                    background: #eee;
+                }
+
+                .custo-total {
+                    font-size: 18px;
+                    font-weight: bold;
+                    margin-top: 20px;
+                }
+
+                .texto {
+                    white-space: pre-wrap;
+                    line-height: 1.6;
+                }
+
+                @media print {
+                    body {
+                        padding: 0;
+                    }
+
+                    tr {
+                        page-break-inside: avoid;
+                    }
+                }
+            </style>
+        </head>
+
+        <body>
+            <h1>${escaparHTML(receita.nome)}</h1>
+
+            <p>
+                <strong>Categoria:</strong>
+                ${escaparHTML(receita.categoria || "-")}
+            </p>
+
+            <p>
+                <strong>Rendimento:</strong>
+                ${formatarQuantidade(receita.rendimento_quantidade)}
+                ${escaparHTML(receita.rendimento_unidade || "")}
+            </p>
+
+            <p class="custo-total">
+                Custo total: ${formatarDinheiro(custoTotalReceita)}
+            </p>
+
+            <h2>Ingredientes e componentes</h2>
+
+            ${ingredientes.length ? `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ingrediente / Sub-receita</th>
+                            <th>Quantidade</th>
+                            <th>Custo</th>
+                            <th>Observações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${linhas}
+                    </tbody>
+                </table>
+            ` : "<p>Nenhum ingrediente adicionado.</p>"}
+
+            <h2>Modo de preparo</h2>
+            <div class="texto">${escaparHTML(receita.modo_preparo || "-")}</div>
+
+            <h2>Observações gerais</h2>
+            <div class="texto">${escaparHTML(receita.observacoes || "-")}</div>
+
+            <script>
+                window.onload = function() {
+                    window.print();
+                };
+            <\/script>
+        </body>
+        </html>
+    `);
+
+    janela.document.close();
 }
